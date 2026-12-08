@@ -1,12 +1,12 @@
 import type { ASTNode } from '../ast/nodes';
 import { JITError, VariableNotFoundError } from '../errors/index';
-import { FunctionRegistry, type MathFn } from '../registry/function-registry';
+import type { MathFn } from '../registry/function-registry';
 import type { InstanceFunctionRegistry } from '../registry/instance-registry';
-import { ExecutorOptions } from '../types';
-import type { JITExtensions } from './jit-extensions';
+import { EvaluationResult, ExecutorOptions } from '../types';
+import type { JITExtensions, JITNodeContext } from './jit-extensions';
 
 /** A compiled expression function - accepts a data record and returns a value. */
-export type CompiledFn = (data?: Record<string, unknown>) => number | string;
+export type CompiledFn = (data?: Record<string, unknown>) => EvaluationResult;
 
 /** @throws {VariableNotFoundError} with name */
 type OnMissingFn = (name: string) => void;
@@ -38,7 +38,7 @@ export class JITCompiler {
    * Creates a new JIT compiler instance.
    *
    * @param options - strict : When true, throws VariableNotFoundError for missing variables instead of defaulting to 0
-   * @param registry - Instance registry for function lookup, falls back to global FunctionRegistry
+   * @param registry - Instance registry for explicitly installed functions
    * @param extensions - Custom binary ops and node code generators
    */
   constructor(
@@ -56,10 +56,9 @@ export class JITCompiler {
     const usedFunctions = new Set<string>();
     const jsCode = this.toJS(ast, usedFunctions);
 
-    const reg = this.registry ?? FunctionRegistry;
     const registry: Record<string, MathFn> = {};
     for (const name of usedFunctions) {
-      const fn = reg.get(name);
+      const fn = this.registry?.get(name);
       if (!fn) {
         throw new JITError(`Unknown function: "${name}"`);
       }
@@ -108,98 +107,28 @@ export class JITCompiler {
    * `return (d) => (...)` and passed to `new Function`.
    */
   private toJS(node: ASTNode, usedFunctions: Set<string>): string {
-    switch (node.type) {
-      // Leaf nodes
-      case 'Literal': {
-        return typeof node.value === 'string'
-          ? JSON.stringify(node.value) // safe escaping of string content
-          : String(node.value);
-      }
-
-      case 'Identifier': {
-        // Variables are read from the data object `d` only.
-        if (this.options.strict) {
-          return `(Object.hasOwn(d,${JSON.stringify(node.name)})
-           ? d[${JSON.stringify(node.name)}]
-           : __onMissing(${JSON.stringify(node.name)}))`;
-        }
-        // Non-strict: default to 0
-        return `(d[${JSON.stringify(node.name)}]??0)`;
-      }
-
-      // Unary
-      case 'Unary': {
-        const generator = this.extensions?.unaryOps.get(node.op);
-        if (!generator) throw new JITError(`Unsupported unary operator: "${node.op}"`);
-        return generator(this.toJS(node.operand, usedFunctions));
-      }
-
-      // Binary
-      case 'Binary': {
-        const l = this.toJS(node.left, usedFunctions);
-        const r = this.toJS(node.right, usedFunctions);
-        return this.binaryToJS(node.op, l, r);
-      }
-
-      // Ternary conditional
-      case 'Conditional': {
-        const test = this.toJS(node.test, usedFunctions);
-        const cons = this.toJS(node.consequent, usedFunctions);
-        const alt = this.toJS(node.alternate, usedFunctions);
-        return `(${test}?(${cons}):(${alt}))`;
-      }
-
-      // Function calls
-      case 'FunctionCall': {
-        const name = node.name.toLowerCase();
-        const args = node.args.map(a => this.toJS(a, usedFunctions)).join(',');
-
-        const reg = this.registry ?? FunctionRegistry;
-        if (!reg.has(name)) {
-          throw new JITError(`Unknown function: "${node.name}"`);
-        }
-        usedFunctions.add(name);
-        // Custom functions cannot be inlined - we access them via the registry.
-        // We store a reference as a closure variable injected into the generated fn.
-        // This is done by embedding a registry lookup into the generated code body.
-        return `(__registry[${JSON.stringify(name)}](${args}))`;
-      }
-
-      // Array literal (future - not yet evaluated by JIT)
-      case 'ArrayLiteral': {
-        const elems = node.elements.map(e => this.toJS(e, usedFunctions)).join(',');
-        return `[${elems}]`;
-      }
-
-      // Member expression (future)
-      case 'MemberExpression': {
-        const obj = this.toJS(node.object, usedFunctions);
-        const prop = node.computed
-          ? this.toJS(node.property, usedFunctions)
-          : JSON.stringify((node.property as { name: string }).name);
-        if (this.options.strict) {
-          const varName = node.computed
-            ? prop
-            : JSON.stringify((node.property as { name: string }).name);
-          return `(Object.hasOwn(${obj},${prop})?${obj}[${prop}]: __onMissing(${JSON.stringify(varName)}))`;
-        }
-        return `(${obj}[${prop}]??0)`;
-      }
-
-      default: {
-        const customGen = this.extensions?.nodeGenerators.get((node as unknown as ASTNode).type);
-        if (customGen) {
-          return customGen(
-            node as unknown as Record<string, unknown>,
-            sub => this.toJS(sub as ASTNode, usedFunctions),
-            this.options,
-          );
-        }
-        // Exhaustive check - TypeScript will warn if a node type is missing.
-        const _exhaustive: never = node;
-        throw new JITError(`Unsupported AST node type: ${(_exhaustive as ASTNode).type}`);
-      }
+    const nodeGenerator = this.extensions?.nodeGenerators.get(node.type);
+    if (!nodeGenerator) {
+      throw new JITError(`Unsupported AST node type: "${node.type}"`);
     }
+
+    const context: JITNodeContext = {
+      functions: this.registry,
+      useFunction: name => usedFunctions.add(name.toLowerCase()),
+      unary: (operator, operand) => {
+        const generator = this.extensions?.unaryOps.get(operator);
+        if (!generator) throw new JITError(`Unsupported unary operator: "${operator}"`);
+        return generator(this.toJS(operand, usedFunctions));
+      },
+      binary: (operator, left, right) =>
+        this.binaryToJS(operator, this.toJS(left, usedFunctions), this.toJS(right, usedFunctions)),
+    };
+    return nodeGenerator(
+      node as Record<string, unknown>,
+      sub => this.toJS(sub as ASTNode, usedFunctions),
+      this.options,
+      context,
+    );
   }
 
   // Binary operator code generation

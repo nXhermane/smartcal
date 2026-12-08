@@ -68,6 +68,41 @@ export class VMError extends Error {
   }
 }
 
+/** Base type for invalid or conflicting plugin contributions. */
+export class PluginError extends Error {
+  override readonly name: string = 'PluginError';
+
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
+/** Thrown when a plugin contribution conflicts with an existing registration. */
+export class PluginRegistrationError extends PluginError {
+  override readonly name = 'PluginRegistrationError';
+}
+
+/** Thrown when a plugin registers an invalid or reserved JIT helper name. */
+export class InvalidRuntimeHelperError extends PluginError {
+  override readonly name = 'InvalidRuntimeHelperError';
+
+  constructor(
+    message: string,
+    public readonly identifier: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Thrown when AST traversal needs a node definition that was not installed. */
+export class ASTTraversalError extends PluginError {
+  override readonly name = 'ASTTraversalError';
+
+  constructor(public readonly nodeType: string) {
+    super(`Missing AST traversal definition for node type "${nodeType}".`);
+  }
+}
+
 /**
  * Thrown when `strict` mode is enabled and a variable referenced in the
  * expression is not present in the data object.

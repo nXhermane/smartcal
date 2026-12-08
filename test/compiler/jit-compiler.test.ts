@@ -2,15 +2,35 @@ import { describe, expect, it } from 'vitest';
 import { VariableNotFoundError } from '../../src';
 import { JITCompiler } from '../../src/compiler/jit-compiler';
 import { SmartCalEngine } from '../../src/engine';
+import { arrayLiteralsPlugin } from '../../src/plugins/array-literals';
+import { conditionalsPlugin } from '../../src/plugins/conditionals';
 import { coreFunctionsPlugin } from '../../src/plugins/core-functions';
 import { coreOperatorsPlugin } from '../../src/plugins/core-operators';
-import type { DataType } from '../../src/types';
+import { functionCallsPlugin } from '../../src/plugins/function-calls';
+import { groupingPlugin } from '../../src/plugins/grouping';
+import { identifiersPlugin } from '../../src/plugins/identifiers';
+import { literalsPlugin } from '../../src/plugins/literals';
+import { memberAccessPlugin } from '../../src/plugins/member-access';
+import type { DataType, EvaluationResult } from '../../src/types';
 import { parse } from '../helpers/parser';
 
-const jitEngine = new SmartCalEngine().use(coreOperatorsPlugin).use(coreFunctionsPlugin);
+const atomEngine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin);
+const jitEngine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin)
+  .use(coreOperatorsPlugin)
+  .use(conditionalsPlugin)
+  .use(functionCallsPlugin)
+  .use(arrayLiteralsPlugin)
+  .use(memberAccessPlugin)
+  .use(coreFunctionsPlugin);
 
 /** Shorthand: parse expression + JIT compile + run with data. */
-function jit(expr: string, data: DataType = {}, strict = false): number | string {
+function jit(expr: string, data: DataType = {}, strict = false): EvaluationResult {
   return jitEngine.evaluate(expr, data, { strict, mode: 'jit' });
 }
 
@@ -72,11 +92,10 @@ describe('JITCompiler : arithmetic', () => {
 });
 
 describe('JITCompiler : operator extensions', () => {
-  it('requires an extension for unary and binary operators', () => {
-    expect(() => new JITCompiler().compile(parse('2 + 3'))).toThrow(
-      'Unsupported binary operator: "+"',
-    );
-    expect(() => new JITCompiler().compile(parse('-3'))).toThrow('Unsupported unary operator: "-"');
+  it('requires a node definition for unary and binary operator nodes', () => {
+    const compiler = new JITCompiler({}, undefined, atomEngine._jitBuilder.build());
+    expect(() => compiler.compile(parse('2 + 3'))).toThrow('Unsupported AST node type: "Binary"');
+    expect(() => compiler.compile(parse('-3'))).toThrow('Unsupported AST node type: "Unary"');
   });
 });
 

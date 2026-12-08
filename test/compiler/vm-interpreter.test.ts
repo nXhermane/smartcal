@@ -1,16 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import { VMInterpreter } from '../../src/compiler/vm-interpreter';
 import { SmartCalEngine } from '../../src/engine';
+import { arrayLiteralsPlugin } from '../../src/plugins/array-literals';
+import { conditionalsPlugin } from '../../src/plugins/conditionals';
 import { coreFunctionsPlugin } from '../../src/plugins/core-functions';
 import { coreOperatorsPlugin } from '../../src/plugins/core-operators';
-import type { DataType } from '../../src/types';
+import { functionCallsPlugin } from '../../src/plugins/function-calls';
+import { groupingPlugin } from '../../src/plugins/grouping';
+import { identifiersPlugin } from '../../src/plugins/identifiers';
+import { literalsPlugin } from '../../src/plugins/literals';
+import { memberAccessPlugin } from '../../src/plugins/member-access';
+import type { DataType, EvaluationResult } from '../../src/types';
 import { parse } from '../helpers/parser';
 
-const vmEngine = new SmartCalEngine().use(coreOperatorsPlugin).use(coreFunctionsPlugin);
-const jitEngine = new SmartCalEngine().use(coreOperatorsPlugin).use(coreFunctionsPlugin);
+const atomEngine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin);
+const vmEngine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin)
+  .use(coreOperatorsPlugin)
+  .use(conditionalsPlugin)
+  .use(functionCallsPlugin)
+  .use(arrayLiteralsPlugin)
+  .use(memberAccessPlugin)
+  .use(coreFunctionsPlugin);
+const jitEngine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin)
+  .use(coreOperatorsPlugin)
+  .use(conditionalsPlugin)
+  .use(functionCallsPlugin)
+  .use(arrayLiteralsPlugin)
+  .use(memberAccessPlugin)
+  .use(coreFunctionsPlugin);
 
 /** Shorthand: parse expression + VM evaluate with data. */
-function vmRun(expr: string, data: DataType = {}): number | string {
+function vmRun(expr: string, data: DataType = {}): EvaluationResult {
   return vmEngine.evaluate(expr, data, { mode: 'vm' });
 }
 
@@ -57,12 +86,12 @@ describe('VMInterpreter : arithmetic', () => {
 });
 
 describe('VMInterpreter : operator extensions', () => {
-  it('requires an extension for unary and binary operators', () => {
-    const interpreter = new VMInterpreter();
+  it('requires a node definition for unary and binary operator nodes', () => {
+    const interpreter = new VMInterpreter({}, undefined, atomEngine._vmBuilder.build());
     expect(() => interpreter.evaluate(parse('2 + 3'), {})).toThrow(
-      'Unsupported binary operator: "+"',
+      'Unsupported node type: "Binary"',
     );
-    expect(() => interpreter.evaluate(parse('-3'), {})).toThrow('Unsupported unary operator: "-"');
+    expect(() => interpreter.evaluate(parse('-3'), {})).toThrow('Unsupported node type: "Unary"');
   });
 });
 

@@ -1,3 +1,6 @@
+import type { ASTNode } from '../ast/nodes';
+import { InvalidRuntimeHelperError, PluginRegistrationError } from '../errors/index';
+import type { FunctionLookup } from '../registry/function-registry';
 import { ExecutorOptions } from '../types';
 
 /**
@@ -9,6 +12,13 @@ export type JITBinaryOpGenerator = (l: string, r: string) => string;
 
 export type JITUnaryOpGenerator = (operand: string) => string;
 
+export interface JITNodeContext {
+  readonly functions?: FunctionLookup;
+  useFunction(name: string): void;
+  unary(operator: string, operand: ASTNode): string;
+  binary(operator: string, left: ASTNode, right: ASTNode): string;
+}
+
 /**
  * JIT code generator for a custom AST node type.
  */
@@ -16,6 +26,7 @@ export type JITNodeGenerator = (
   node: Record<string, unknown>,
   compile: (subNode: unknown) => string,
   options: ExecutorOptions,
+  context: JITNodeContext,
 ) => string;
 
 /**
@@ -36,14 +47,18 @@ const FORBIDDEN_IDENTIFIERS = new Set([
  */
 function assertValidHelperIdentifier(identifier: string): void {
   if (!/^__[a-zA-Z0-9_]+$/.test(identifier)) {
-    throw new RangeError(
+    throw new InvalidRuntimeHelperError(
       `Invalid JIT runtime helper identifier "${identifier}". ` +
         `Helper names must match pattern /^__[a-zA-Z0-9_]+$/ (e.g., "__myHelper").`,
+      identifier,
     );
   }
 
   if (FORBIDDEN_IDENTIFIERS.has(identifier)) {
-    throw new RangeError(`Cannot register reserved JIT runtime helper identifier "${identifier}".`);
+    throw new InvalidRuntimeHelperError(
+      `Cannot register reserved JIT runtime helper identifier "${identifier}".`,
+      identifier,
+    );
   }
 }
 
@@ -76,7 +91,7 @@ export class JITExtensionsBuilder {
     assertValidHelperIdentifier(identifier);
 
     if (this._runtimeHelpers.has(identifier)) {
-      throw new RangeError(
+      throw new PluginRegistrationError(
         `JIT collision: Runtime helper "${identifier}" is already registered by another plugin.`,
       );
     }

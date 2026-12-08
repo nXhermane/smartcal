@@ -46,6 +46,10 @@ Lorsqu'un plugin est installé via `engine.use(plugin)`, l'engine instancie un `
 export class BoundPluginContext implements PluginContext {
   constructor(private readonly engine: SmartCalEngine) {}
 
+  readonly ast = {
+    addNodeDefinition: (definition) => this.engine._registerNodeDefinition(definition),
+  };
+
   readonly scanner = {
     addTokenHandler: (h) => this.engine._scannerBuilder.addTokenHandler(h),
     addTwoCharOp: (c1, c2, k) => this.engine._scannerBuilder.addTwoCharOp(c1, c2, k),
@@ -61,7 +65,6 @@ export class BoundPluginContext implements PluginContext {
   readonly jit = {
     addBinaryOp: (op, g) => this.engine._jitBuilder.addBinaryOp(op, g),
     addUnaryOp: (op, g) => this.engine._jitBuilder.addUnaryOp(op, g),
-    addNodeCodegen: (t, g) => this.engine._jitBuilder.addNodeCodegen(t, g),
     addRuntimeHelper: (id, p) => this.engine._jitBuilder.addRuntimeHelper(id, p),
   };
 
@@ -69,7 +72,6 @@ export class BoundPluginContext implements PluginContext {
     addBinaryOp: (op, h) => this.engine._vmBuilder.addBinaryOp(op, h),
     addUnaryOp: (op, h) => this.engine._vmBuilder.addUnaryOp(op, h),
     addLazyBinaryOp: (op, h) => this.engine._vmBuilder.addLazyBinaryOp(op, h),
-    addNodeVisitor: (t, v) => this.engine._vmBuilder.addNodeVisitor(t, v),
   };
 
   readonly functions = {
@@ -118,36 +120,37 @@ flowchart LR
 | **`afterScan`** | `(tokens: Token[]) => Token[]` | Filtrage de tokens ou injection de sentinelles. |
 | **`afterParse`** | `(ast: ASTNode) => ASTNode` | Analyse statique, type-checking, optimisation ou réécriture d'AST. |
 | **`beforeEval`** | `(data: DataType, options: ExecutorOptions) => DataType` | Résolution des dépendances (ex: sous-formules `f_*` aplaties par `formulaResolverPlugin`). |
-| **`afterEval`** | `(result: number \| string, options: ExecutorOptions) => number \| string` | Post-traitement (arrondi monétaire, formatage, métrologie). |
+| **`afterEval`** | `(result: EvaluationResult, options: ExecutorOptions) => EvaluationResult` | Post-traitement (arrondi monétaire, formatage, métrologie). |
 
 ---
 
-## 5. La Règle Duale : JIT + VM
+## 5. Scanner et parseur génériques
 
-Dans l'architecture de SmartCal, tout plugin qui introduit une opération d'évaluation doit obligatoirement couvrir les deux stratégies d'exécution :
+`TokenKindId` accepte une identité numérique historique ou une chaîne définie par un plugin. Le scanner ne reconnaît que le parcours de la source, les espaces blancs, l'EOF et les erreurs lexicales; les plugins enregistrent les tokenizers et les correspondances de caractères.
+
+Le Pratt parser fournit à chaque handler un `ParserContext` contrôlé (`peek`, `consume`, `expect` et `parseExpression`). Le noyau ne consomme aucun délimiteur propre à la grammaire.
+
+## 6. Définition AST unifiée
+
+Un plugin déclare chaque forme AST en une seule fois : le parcours, l'évaluation VM et la génération JIT sont regroupés. Les anciens enregistrements parallèles `addNodeCodegen` et `addNodeVisitor` ne font pas partie du contrat.
 
 ```typescript
-// Exemple de plugin enregistrant une division entière //
-export const floorDivPlugin: SmartCalPlugin = {
-  name: 'floor-div',
-  install(ctx) {
-    // 1. Grammaire (Scanner + Pratt Parser)
-    const FloorDivToken = 1000;
-    ctx.scanner.addTwoCharOp('/'.charCodeAt(0), '/'.charCodeAt(0), FloorDivToken);
-    ctx.parser.addLed(FloorDivToken, 30, (op, left, parseExpr) => ({
-      type: 'Binary',
-      op: '//',
-      left,
-      right: parseExpr(30),
-    }));
-
-    // 2. Génération de code JIT (pour le mode TurboFan / V8)
-    ctx.jit.addBinaryOp('//', (l, r) => `Math.floor((${l})/(${r}))`);
-
-    // 3. Évaluation VM (pour les contextes CSP stricts sans eval)
-    ctx.vm.addBinaryOp('//', (l, r) => Math.floor((l as number) / (r as number)));
-  },
-};
+ctx.ast.addNodeDefinition({
+  type: 'Double',
+  children: node => [node.operand as ASTNode],
+  evaluateVM: (node, visit, data) => (visit(node.operand, data) as number) * 2,
+  generateJIT: (node, compile) => `((${compile(node.operand)}) * 2)`,
+});
 ```
 
-Si l'un des deux modes n'est pas renseigné, une expression l'utilisant échouera lorsqu'elle basculera dans ce mode.
+Les gestionnaires JIT/VM reçoivent aussi un contexte contrôlé donnant accès aux fonctions explicitement installées et aux mécanismes génériques d'opérateurs. Un nœud sans définition complète échoue explicitement; l'extraction de variables utilise le même descripteur `children` et, si nécessaire, `variables`.
+
+Les erreurs de configuration et d'extension sont typées : `PluginRegistrationError`, `InvalidRuntimeHelperError` et `ASTTraversalError`. Les backends conservent leurs propres erreurs `JITError` et `VMError`.
+
+## 7. Composition des profils
+
+`new SmartCalEngine()` ne charge aucun langage. L'instance reconnaît uniquement les tokens et nœuds fournis par les plugins qu'on lui a ajoutés.
+
+Les API historiques utilisent `globalEngine`, qui compose explicitement `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals` et `formula-resolver`. `FunctionRegistry` reste une façade de compatibilité reliée à ce moteur global; les moteurs isolés n'en héritent pas.
+
+Les résultats sont typés `EvaluationResult` (`number`, `string` ou tableau, éventuellement imbriqué); le VM et le JIT renvoient la même valeur pour les littéraux de tableaux.

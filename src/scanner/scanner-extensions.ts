@@ -1,4 +1,5 @@
-import type { Token } from './token';
+import { PluginRegistrationError } from '../errors/index';
+import type { Token, TokenKindId } from './token';
 
 /**
  * A TokenHandler is called by the scanner while processing a character.
@@ -19,10 +20,10 @@ export type TokenHandler = (
 export interface ScannerExtensions {
   /** Handlers called in order before the core rules. */
   readonly tokenHandlers: readonly TokenHandler[];
-  /** Map char1+char2 → TokenKind for custom two-character operators. */
-  readonly twoCharOps: ReadonlyMap<number, number>; // key = ch1 << 8 | ch2
-  /** Map char → TokenKind for custom single-character operators. */
-  readonly singleCharOps: ReadonlyMap<number, number>;
+  /** Map char1+char2 → token identity for custom two-character operators. */
+  readonly twoCharOps: ReadonlyMap<number, TokenKindId>; // key = ch1 << 8 | ch2
+  /** Map char → token identity for custom single-character operators. */
+  readonly singleCharOps: ReadonlyMap<number, TokenKindId>;
 }
 
 /**
@@ -31,8 +32,8 @@ export interface ScannerExtensions {
  */
 export class ScannerExtensionsBuilder {
   private readonly _tokenHandlers: TokenHandler[] = [];
-  private readonly _twoCharOps: Map<number, number> = new Map();
-  private readonly _singleCharOps: Map<number, number> = new Map();
+  private readonly _twoCharOps: Map<number, TokenKindId> = new Map();
+  private readonly _singleCharOps: Map<number, TokenKindId> = new Map();
 
   addTokenHandler(handler: TokenHandler): void {
     this._tokenHandlers.push(handler);
@@ -54,18 +55,26 @@ export class ScannerExtensionsBuilder {
    * const slash = '/'.charCodeAt(0);
    * builder.addTwoCharOp(slash, slash, FloorDivToken);
    */
-  addTwoCharOp(ch1: number, ch2: number, kind: number): void {
+  addTwoCharOp(ch1: number, ch2: number, kind: TokenKindId): void {
     const key = encodeTwoCharKey(ch1, ch2);
-    if (this._twoCharOps.has(key)) {
-      throw new RangeError(
+    const existing = this._twoCharOps.get(key);
+    if (existing !== undefined && existing !== kind) {
+      throw new PluginRegistrationError(
         `Scanner collision: Two-character operator "${String.fromCharCode(ch1, ch2)}" ` +
-          `is already registered as TokenKind ${this._twoCharOps.get(key)}.`,
+          `is already registered as token ${existing}.`,
       );
     }
     this._twoCharOps.set(key, kind);
   }
 
-  addSingleCharOp(ch: number, kind: number): void {
+  addSingleCharOp(ch: number, kind: TokenKindId): void {
+    const existing = this._singleCharOps.get(ch);
+    if (existing !== undefined && existing !== kind) {
+      throw new PluginRegistrationError(
+        `Scanner collision: Single-character operator "${String.fromCharCode(ch)}" ` +
+          `is already registered as token ${existing}.`,
+      );
+    }
     this._singleCharOps.set(ch, kind);
   }
 

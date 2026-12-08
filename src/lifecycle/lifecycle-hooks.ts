@@ -1,12 +1,15 @@
 import type { ASTNode } from '../ast/nodes';
 import type { Token } from '../scanner/token';
-import { DataType, ExecutorOptions } from '../types';
+import { DataType, EvaluationResult, ExecutorOptions } from '../types';
 
 export type BeforeScanHook = (source: string) => string;
 export type AfterScanHook = (tokens: Token[]) => Token[];
 export type AfterParseHook = (ast: ASTNode) => ASTNode;
 export type BeforeEvalHook = (data: DataType, options: ExecutorOptions) => DataType;
-export type AfterEvalHook = (result: number | string, options: ExecutorOptions) => number | string;
+export type AfterEvalHook = (
+  result: EvaluationResult,
+  options: ExecutorOptions,
+) => EvaluationResult;
 
 /**
  * LifecycleHooks holds the hook arrays for each pipeline stage.
@@ -63,7 +66,7 @@ export class LifecycleHooks {
     return d;
   }
 
-  runAfterEval(result: number | string, options: ExecutorOptions): number | string {
+  runAfterEval(result: EvaluationResult, options: ExecutorOptions): EvaluationResult {
     let r = result;
     for (const hook of this._afterEval) r = hook(r, options);
     return r;

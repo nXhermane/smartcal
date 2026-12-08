@@ -1,13 +1,8 @@
-import { ASTChildrenExtractor } from '../ast/ast-extensions';
-import type {
-  JITBinaryOpGenerator,
-  JITNodeGenerator,
-  JITUnaryOpGenerator,
-} from '../compiler/jit-extensions';
+import type { ASTNodeDefinition } from '../ast/ast-extensions';
+import type { JITBinaryOpGenerator, JITUnaryOpGenerator } from '../compiler/jit-extensions';
 import type {
   VMBinaryOpHandler,
   VMLazyBinaryOpHandler,
-  VMNodeVisitor,
   VMUnaryOpHandler,
 } from '../compiler/vm-extensions';
 import type {
@@ -20,6 +15,7 @@ import type {
 import type { LedHandler, NudHandler } from '../parser/parser-extensions';
 import type { MathFn } from '../registry/function-registry';
 import type { TokenHandler } from '../scanner/scanner-extensions';
+import type { TokenKindId } from '../scanner/token';
 import type { ExecutorOptions } from '../types';
 
 /**
@@ -39,19 +35,8 @@ export interface PluginContext {
    * AST introspection and traversal configuration.
    */
   ast: {
-    /**
-     * Registers a helper to extract child AST nodes from a custom AST node type.
-     *
-     * This is required for `extractVariables()` and static analysis passes to correctly
-     * walk into custom nodes introduced by this plugin.
-     *
-     * @param nodeType - The unique discriminant `type` string of the AST node
-     * @param extractor - Function returning child AST nodes contained in the given node
-     *
-     * @example
-     * ctx.ast.addChildrenExtractor('AbsoluteValue', (node) => [node.operand as ASTNode]);
-     */
-    addChildrenExtractor(nodeType: string, extractor: ASTChildrenExtractor): void;
+    /** Registers traversal, VM evaluation and JIT generation for an AST node type. */
+    addNodeDefinition(definition: ASTNodeDefinition): void;
   };
 
   /**
@@ -91,7 +76,7 @@ export interface PluginContext {
      * const slash = '/'.charCodeAt(0);
      * ctx.scanner.addTwoCharOp(slash, slash, FloorDivToken);
      */
-    addTwoCharOp(ch1: number, ch2: number, kind: number): void;
+    addTwoCharOp(ch1: number, ch2: number, kind: TokenKindId): void;
 
     /**
      * Registers a custom single-character operator or punctuation token (e.g. `~`, `@`, `;`).
@@ -102,7 +87,7 @@ export interface PluginContext {
      * @example
      * ctx.scanner.addSingleCharOp('~'.charCodeAt(0), BitNotToken);
      */
-    addSingleCharOp(ch: number, kind: number): void;
+    addSingleCharOp(ch: number, kind: TokenKindId): void;
   };
 
   /**
@@ -125,7 +110,7 @@ export interface PluginContext {
      *   operand: parseExpr(35),
      * }));
      */
-    addNud(kind: number, handler: NudHandler): void;
+    addNud(kind: TokenKindId, handler: NudHandler): void;
 
     /**
      * Registers a Left Denotation (LED) handler.
@@ -145,7 +130,7 @@ export interface PluginContext {
      *   right: parseExpr(7),
      * }));
      */
-    addLed(kind: number, bp: number, handler: LedHandler): void;
+    addLed(kind: TokenKindId, bp: number, handler: LedHandler): void;
 
     /**
      * Registers or overrides the binding power (precedence) of a token kind.
@@ -154,7 +139,7 @@ export interface PluginContext {
      * @param kind - The TokenKind to assign precedence to
      * @param bp - The binding power integer value
      */
-    addPrecedence(kind: number, bp: number): void;
+    addPrecedence(kind: TokenKindId, bp: number): void;
   };
 
   /**
@@ -174,19 +159,6 @@ export interface PluginContext {
 
     /** Registers a code generator for a prefix unary operator in JIT mode. */
     addUnaryOp(op: string, generator: JITUnaryOpGenerator): void;
-
-    /**
-     * Registers a code generator for a custom AST node type in JIT mode.
-     *
-     * @param nodeType - The `type` property of the AST node to compile
-     * @param generator - Function translating the node into a valid JS expression string
-     *
-     * @example
-     * ctx.jit.addNodeCodegen('AbsoluteValue', (node, compile) => {
-     *   return `Math.abs(${compile(node.operand)})`;
-     * });
-     */
-    addNodeCodegen(nodeType: string, generator: JITNodeGenerator): void;
 
     /**
      * Injects a shared runtime helper or object into the closure scope of `new Function`.
@@ -242,20 +214,6 @@ export interface PluginContext {
      * });
      */
     addLazyBinaryOp(op: string, handler: VMLazyBinaryOpHandler): void;
-
-    /**
-     * Registers a tree-walking visitor for a custom AST node type in VM mode.
-     *
-     * @param nodeType - The `type` property of the AST node to visit
-     * @param visitor - Function evaluating the node in the current execution context
-     *
-     * @example
-     * ctx.vm.addNodeVisitor('AbsoluteValue', (node, visit, evalCtx) => {
-     *   const val = visit(node.operand, evalCtx);
-     *   return Math.abs(val as number);
-     * });
-     */
-    addNodeVisitor(nodeType: string, visitor: VMNodeVisitor): void;
   };
 
   /**

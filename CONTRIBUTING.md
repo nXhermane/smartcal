@@ -1,8 +1,19 @@
 # Contributing to SmartCal
 
-We welcome contributions! Here's how to get involved.
+Thanks for taking the time to contribute to SmartCal.
 
-## Development Setup
+If you want to fix a bug, improve something, or add a new feature, start by setting up the project locally. This guide covers the basics.
+
+## Requirements
+
+You'll need:
+
+- [Bun](https://bun.sh) `>= 1.3`. CI uses `1.4.4`, as specified by `packageManager`.
+- Node.js `>= 20` is optional, but can be useful for IDE tooling and running `tsc`.
+
+## Getting started
+
+Clone the repository and install the dependencies:
 
 ```bash
 git clone https://github.com/nXhermane/smartcal.git
@@ -10,72 +21,101 @@ cd smartcal
 bun install
 ```
 
-## Scripts
+## Useful commands
+
+Here are the commands you'll use most often while working on SmartCal.
 
 ```bash
-bun run dev            # Watch mode for building
-bun run build          # Build library with tsup
-bun run examples       # Run example file
-bun run docs:dev       # VitePress dev server
-bun run docs:build     # Build documentation
+bun run dev            # Rebuild on changes
+bun run build          # Build the library
+bun run examples       # Run examples.ts
+bun run docs:dev       # Start the FR/EN documentation site
+bun run docs:build     # Build the documentation
 bun test               # Run tests
-bun run test:coverage  # Run with coverage
+bun run test:watch     # Run tests in watch mode
+bun run test:coverage  # Run tests with coverage
 bun run bench          # Run benchmarks
-bun run lint           # Biome check
-bun run lint:fix       # Biome fix
-bun run check-types    # TypeScript check
+bun run lint           # Check code with Biome
+bun run lint:fix       # Apply Biome fixes
+bun run check-types    # Check TypeScript types
 ```
 
-## Project Structure
+Before opening a pull request, run the tests, linter, and type checker:
 
+```bash
+bun test && bun run lint && bun run check-types
 ```
+
+## Project structure
+
+The main source code lives in `src/`. The repository is organized as follows:
+
+```text
 smartcal/
-├── src/                  # Engine source code
-│   ├── api/              # Public API (SmartCal, compile, isValidExpression)
-│   ├── ast/              # AST node types
-│   ├── compiler/         # JIT compiler + VM interpreter
+├── src/
+│   ├── api/              # Public API (SmartCal, compile, etc.)
+│   ├── ast/              # AST nodes and walkers
+│   ├── compiler/         # JIT compiler and CSP-safe VM
+│   ├── engine.ts         # SmartCalEngine
 │   ├── errors/           # Error types
-│   ├── parser/           # Pratt parser
-│   ├── registry/         # Function registry
-│   ├── resolver/         # Formula resolver (f_* sub-formulas)
-│   └── scanner/          # Zero-allocation scanner
-├── test/                 # Vitest tests
-├── bench/                # Benchmark suite
+│   ├── global-engine.ts  # Default engine and official plugins
+│   ├── lifecycle/        # beforeScan / afterEval hooks
+│   ├── parser/           # Extensible Pratt parser (NUD/LED)
+│   ├── plugin/           # Plugin API, context, and registry
+│   ├── plugins/          # Official plugins
+│   ├── registry/         # Per-instance function registry
+│   ├── scanner/          # Lexer and extensible tokens/operators
+│   └── types/            # Shared public types
+├── test/                 # Tests organized around src/
+├── bench/                # Benchmarks
 ├── docs/                 # VitePress documentation (FR + EN)
-└── scripts/              # Build scripts
+└── scripts/              # Build and benchmark helpers
 ```
 
-## Commit Guidelines
+## Working on plugins
 
-This project uses [Conventional Commits](https://www.conventionalcommits.org/) enforced by commitlint:
+Official plugins are in `src/plugins/`. The plugin extension API lives in `src/plugin/`.
 
-| Prefix | Description |
-|--------|-------------|
-| `feat:` | New feature |
-| `fix:` | Bug fix |
-| `docs:` | Documentation |
-| `perf:` | Performance improvement |
-| `refactor:` | Code refactoring |
-| `test:` | Adding tests |
-| `BREAKING CHANGE:` | Major version bump |
+A few things to keep in mind when adding or changing a plugin:
 
-Pre-commit hooks (via Husky) automatically run Biome and typecheck on staged files.
+1. If a feature affects expression evaluation, make sure both the JIT and VM paths support it.
+2. Test both modes using `{ mode: 'jit' }` and `{ mode: 'vm' }`.
+3. Prefer creating a separate engine in unit tests with `new SmartCalEngine().use(...)`. Avoid changing `globalEngine` unless you're testing v1 compatibility.
 
-## Pull Request Process
+## Commits
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feat/my-feature`)
-3. Make your changes
-4. Ensure tests pass (`bun test`)
-5. Ensure lint passes (`bun run lint`)
-6. Push and open a Pull Request
+SmartCal uses [Conventional Commits](https://www.conventionalcommits.org/), enforced by commitlint.
 
-## Code Style
+| Prefix      | Use it for               |
+| ----------- | ------------------------ |
+| `feat:`     | A new feature            |
+| `fix:`      | A bug fix                |
+| `docs:`     | Documentation changes    |
+| `perf:`     | Performance improvements |
+| `refactor:` | Code restructuring       |
+| `test:`     | Tests                    |
+| `ci:`       | CI or tooling changes    |
 
-- Biome handles formatting (2 spaces, 100 char width)
-- TypeScript strict mode enabled
-- All public APIs must have JSDoc comments
+For breaking changes, add `BREAKING CHANGE:` to the commit body or use `feat!:` / `fix!:`.
+
+Husky runs Biome through `lint-staged` before commits and commitlint when checking commit messages.
+
+## Opening a pull request
+
+1. Fork the repository and create a branch from `main`. Use a prefix such as `feat/`, `fix/`, or `docs/`.
+2. Make your changes and add tests where needed.
+3. Run `bun test`, `bun run lint`, and `bun run check-types`.
+4. Open a pull request using the repository template and link any related issues.
+
+Keep pull requests focused. If you're planning a larger change, opening an issue first is a good way to discuss the approach before spending time on implementation.
+
+## Code style
+
+- Biome handles formatting and linting: 2 spaces and a 100-character line width.
+- TypeScript runs in strict mode, with `noUncheckedIndexedAccess` enabled.
+- Add JSDoc to public APIs.
+- Keep changes focused rather than bundling unrelated refactors into the same pull request.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the ISC License.
+By contributing to SmartCal, you agree that your contributions will be licensed under the [MIT License](./LICENCE).

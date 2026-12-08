@@ -1,67 +1,100 @@
 # Compilateur JIT vs Fast VM
 
-SmartCal propose une double stratégie d'exécution pour allier **performance maximale** et **compatibilité universelle**.
-
-## 1. Compilateur JIT (Just-In-Time)
-
-Le compilateur JIT traduit l'AST directement en code source JavaScript natif, puis instancie une fonction via `new Function`.
-
-### Exemple de Transformation
-
-Pour la formule :
-```text
-score > 100 ? (bonus * 1.5) : (bonus * 1.0)
-```
-
-Le JIT génère le code JavaScript suivant :
-```javascript
-function anonymous(d, r) {
-  return ((d['score'] ?? 0) > 100 ? ((d['bonus'] ?? 0) * 1.5) : ((d['bonus'] ?? 0) * 1.0));
-}
-```
-
-### Avantages :
-- **Optimisation TurboFan/V8** : Le moteur JavaScript compile cette fonction en instructions machines natives avec inline caching.
-- **Débit exceptionnel** : Plus de **2.5 à 10 millions d'opérations par seconde**.
-- **Zéro surcoût d'interprétation** : Aucun parcours d'arbre pendant l'évaluation.
+SmartCal intègre une double stratégie d'exécution pour répondre à deux exigences complémentaires : **la performance brute** et **la compatibilité dans les environnements stricts**.
 
 ---
 
-## 2. Interpréteur Fast VM (CSP-Safe)
+## 1. Pourquoi Deux Modes d'Exécution ?
 
-Dans certains contextes stricts (Content Security Policy bloquant `unsafe-eval`, extensions de navigateur, Cloudflare Workers, environnements QuickJS), `new Function` est interdit.
+1. **Calculs haute fréquence (serveur, worker dédié, batch)** : La conversion directe en code machine via le compilateur JIT de V8 permet d'atteindre plusieurs millions d'évaluations par seconde.
+2. **Environnements sous Content Security Policy (CSP)** : Dans de nombreux contextes modernes (extensions de navigateur Chrome Manifest V3, Cloudflare Workers, applications bancaires ou d'entreprise), l'utilisation de `eval()` et `new Function()` est strictement interdite par la directive `script-src 'self'`. L'interpréteur Fast VM résout cette contrainte.
 
-SmartCal intègre donc un interpréteur Fast VM qui évalue l'AST sans jamais utiliser `eval` :
+---
+
+## 2. Le Compilateur JIT (Just-In-Time)
+
+Le mode JIT (`mode: 'jit'`) compile l'AST en une fonction JavaScript native encapsulée dans une fermeture stricte via le constructeur `new Function`.
+
+### Génération de Code
+
+Pour une expression comme :
+```text
+(price * (1 - discount)) + shipping
+```
+
+Le compilateur JIT génère le code JavaScript suivant :
+```javascript
+"use strict";
+return (d) => (((((d["price"]??0)*(1-(d["discount"]??0))))+(d["shipping"]??0)));
+```
+
+### Optimisations TurboFan & V8
+- **Inline Caching** : V8 optimise l'accès répété aux propriétés de l'objet de données `d`.
+- **Zéro surcoût d'arbre** : Une fois la fonction JavaScript générée, l'AST est déchargé de la mémoire. Chaque appel ultérieur s'exécute à la vitesse d'une fonction native JavaScript.
+- **Résolution des variables** : L'opérateur de coalescence nulle `??` assure la valeur par défaut `0` lorsque la variable est absente (sauf en mode strict où un helper valide la présence des identifiants).
+
+---
+
+## 3. L'Interpréteur Fast VM (CSP-Safe)
+
+L'interpréteur Fast VM (`mode: 'vm'`) évalue l'expression en parcourant directement l'AST par récursion sans jamais générer de code exécutable ni appeler `new Function`.
 
 ```typescript
-// Exemple de boucle d'évaluation Fast VM
-evaluateNode(node: ASTNode, data: Record<string, any>): number | string {
+// Principe de fonctionnement de l'interpréteur VM
+function visit(node: ASTNode, data: DataType, options: ExecutorOptions): number | string {
   switch (node.type) {
-    case 'Literal': return node.value;
-    case 'Identifier': return data[node.name] ?? 0;
-    case 'Binary': {
-      const left = this.evaluateNode(node.left, data);
-      const right = this.evaluateNode(node.right, data);
-      return this.applyOp(node.operator, left, right);
+    case 'Literal':
+      return node.value;
+
+    case 'Identifier': {
+      const val = data[node.name];
+      if (val === undefined && options.strict) {
+        throw new VariableNotFoundError(node.name);
+      }
+      return val ?? 0;
     }
+
+    case 'Binary': {
+      // Les opérateurs && et || court-circuitent pour ne pas évaluer le membre droit inutilement
+      if (node.op === '&&') {
+        const left = visit(node.left, data, options);
+        return left ? (visit(node.right, data, options) ? 1 : 0) : 0;
+      }
+      const left = visit(node.left, data, options);
+      const right = visit(node.right, data, options);
+      return applyBinaryOp(node.op, left, right);
+    }
+
     case 'Conditional': {
-      const cond = this.evaluateNode(node.condition, data);
-      return cond ? this.evaluateNode(node.consequent, data) : this.evaluateNode(node.alternate, data);
+      const cond = visit(node.test, data, options);
+      return cond ? visit(node.consequent, data, options) : visit(node.alternate, data, options);
     }
   }
 }
 ```
 
-### Avantages :
-- **100% Sécurisé (Zero-Eval)**.
-- **Débit élevé** : Plus de **500 000 à 1 200 000 ops/s**, ce qui reste largement supérieur à la v1.0.14.
+### Propriétés de la Fast VM :
+- **100% CSP-Safe (Zéro-Eval)** : Aucun contournement des politiques de sécurité des navigateurs ou des runtimes serverless.
+- **Court-circuit strict** : Pour les opérateurs logiques (`&&`, `||`) et le ternaire (`?:`), la branche non retenue n'est jamais visitée, évitant des calculs inutiles ou des erreurs de variables manquantes dans les branches inactives.
 
 ---
 
-## Comparatif des Modes
+## 4. Le Mode Auto (`mode: 'auto'`)
+
+Par défaut, SmartCal opère en mode automatique :
+- Il vérifie dynamiquement à l'initialisation si `new Function` est autorisé via la fonction utilitaire `isJITAvailable()`.
+- Si l'environnement autorise la génération de code, le mode JIT est sélectionné.
+- Si une exception de sécurité CSP est interceptée, le moteur bascule silencieusement sur la Fast VM.
+
+---
+
+## 5. Synthèse Comparative
 
 | Critère | Mode JIT (`'jit'`) | Mode VM (`'vm'`) | Mode Auto (`'auto'`) |
 | :--- | :--- | :--- | :--- |
-| **Vitesse (Hot)** | ~2.5M - 10M ops/s | ~500k - 1.2M ops/s | JIT si dispo, sinon VM |
-| **Sécurité CSP** | Nécessite `unsafe-eval` | **100% CSP-Safe** | S'adapte automatiquement |
-| **Recommandé pour** | Serveurs, Node.js, Bun, Calculs intensifs | Extensions web, Cloudflare Workers | Usage universel standard |
+| **Mécanisme** | Traduction en JS natif + `new Function` | Parcours récursif d'AST | Détection dynamique de l'environnement |
+| **CSP Compliance** | Nécessite `unsafe-eval` | **100% Conforme (Zéro-Eval)** | S'adapte automatiquement |
+| **Débit d'évaluation** | Vitesse maximale (optimisé par TurboFan) | Élevé (sans compilation dynamique) | Le meilleur compromis selon le contexte |
+| **Cas d'usage cibles** | Serveurs, Node.js, Bun, batchs analytiques | Extensions Chrome, Cloudflare Workers, banques | Bibliothèques universelles, composants front |
+
+> Pour consulter les mesures de débit exactes et reproductibles sur votre machine, reportez-vous à la page [Mesures & Benchmarks](/internals/benchmarks).

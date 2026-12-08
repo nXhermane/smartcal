@@ -60,12 +60,14 @@ export class BoundPluginContext implements PluginContext {
 
   readonly jit = {
     addBinaryOp: (op, g) => this.engine._jitBuilder.addBinaryOp(op, g),
+    addUnaryOp: (op, g) => this.engine._jitBuilder.addUnaryOp(op, g),
     addNodeCodegen: (t, g) => this.engine._jitBuilder.addNodeCodegen(t, g),
     addRuntimeHelper: (id, p) => this.engine._jitBuilder.addRuntimeHelper(id, p),
   };
 
   readonly vm = {
     addBinaryOp: (op, h) => this.engine._vmBuilder.addBinaryOp(op, h),
+    addUnaryOp: (op, h) => this.engine._vmBuilder.addUnaryOp(op, h),
     addLazyBinaryOp: (op, h) => this.engine._vmBuilder.addLazyBinaryOp(op, h),
     addNodeVisitor: (t, v) => this.engine._vmBuilder.addNodeVisitor(t, v),
   };

@@ -56,8 +56,11 @@ export class VMInterpreter {
       case 'Identifier':
         return this.resolveIdentifier(node.name, data);
 
-      case 'Unary':
-        return -(this.visit(node.operand, data) as number);
+      case 'Unary': {
+        const unaryOp = this.extensions?.unaryOps.get(node.op);
+        if (!unaryOp) throw new VMError(`Unsupported unary operator: "${node.op}"`);
+        return unaryOp(this.visit(node.operand, data));
+      }
 
       case 'Binary':
         return this.visitBinary(node, data);
@@ -124,55 +127,9 @@ export class VMInterpreter {
       return lazyOp(node.left, node.right, subNode => this.visit(subNode, data), this.options);
     }
 
-    if (node.op === '&&') {
-      const l = this.visit(node.left, data);
-      if (!l) return 0;
-      return this.visit(node.right, data) ? 1 : 0;
-    }
-    if (node.op === '||') {
-      const l = this.visit(node.left, data);
-      if (l) return 1;
-      return this.visit(node.right, data) ? 1 : 0;
-    }
-
-    const l = this.visit(node.left, data);
-    const r = this.visit(node.right, data);
-
     const customOp = this.extensions?.binaryOps.get(node.op);
-    if (customOp) return customOp(l, r);
-
-    switch (node.op) {
-      // Arithmetic
-      case '+':
-        return (l as number) + (r as number);
-      case '-':
-        return (l as number) - (r as number);
-      case '*':
-        return (l as number) * (r as number);
-      case '/':
-        return (l as number) / (r as number);
-      case '%':
-        return (l as number) % (r as number);
-      case '^':
-        return (l as number) ** (r as number);
-
-      // Comparisons — return 1 or 0
-      case '==':
-        return l === r ? 1 : 0;
-      case '!=':
-        return l !== r ? 1 : 0;
-      case '<':
-        return (l as number) < (r as number) ? 1 : 0;
-      case '>':
-        return (l as number) > (r as number) ? 1 : 0;
-      case '<=':
-        return (l as number) <= (r as number) ? 1 : 0;
-      case '>=':
-        return (l as number) >= (r as number) ? 1 : 0;
-
-      default:
-        throw new VMError(`Unsupported binary operator: "${node.op}"`);
-    }
+    if (!customOp) throw new VMError(`Unsupported binary operator: "${node.op}"`);
+    return customOp(this.visit(node.left, data), this.visit(node.right, data));
   }
 
   private resolveIdentifier(name: string, data: DataRecord): number | string {

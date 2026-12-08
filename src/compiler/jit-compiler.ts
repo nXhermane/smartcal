@@ -129,7 +129,9 @@ export class JITCompiler {
 
       // Unary
       case 'Unary': {
-        return `(-(${this.toJS(node.operand, usedFunctions)}))`;
+        const generator = this.extensions?.unaryOps.get(node.op);
+        if (!generator) throw new JITError(`Unsupported unary operator: "${node.op}"`);
+        return generator(this.toJS(node.operand, usedFunctions));
       }
 
       // Binary
@@ -204,45 +206,7 @@ export class JITCompiler {
   private binaryToJS(op: string, l: string, r: string): string {
     const customGen = this.extensions?.binaryOps.get(op);
     if (customGen) return customGen(l, r);
-
-    switch (op) {
-      // Arithmetic
-      case '+':
-        return `((${l})+(${r}))`;
-      case '-':
-        return `((${l})-(${r}))`;
-      case '*':
-        return `((${l})*(${r}))`;
-      case '/':
-        return `((${l})/(${r}))`;
-      case '%':
-        return `((${l})%(${r}))`;
-      case '^':
-        return `Math.pow((${l}),(${r}))`;
-
-      // Comparisons - return 1 or 0.
-      case '==':
-        return `((${l})===(${r})?1:0)`;
-      case '!=':
-        return `((${l})!==(${r})?1:0)`;
-      case '<':
-        return `((${l})<(${r})?1:0)`;
-      case '>':
-        return `((${l})>(${r})?1:0)`;
-      case '<=':
-        return `((${l})<=(${r})?1:0)`;
-      case '>=':
-        return `((${l})>=(${r})?1:0)`;
-
-      // Logical - return 1 or 0
-      case '&&':
-        return `((${l})&&(${r})?1:0)`;
-      case '||':
-        return `((${l})||(${r})?1:0)`;
-
-      default:
-        throw new JITError(`Unsupported binary operator: "${op}"`);
-    }
+    throw new JITError(`Unsupported binary operator: "${op}"`);
   }
 }
 

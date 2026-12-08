@@ -9,7 +9,7 @@ import type {
   UnaryNode,
 } from '../../src/ast/nodes';
 import { ParseError } from '../../src/errors/index';
-import { parse } from '../../src/parser/parser';
+import { parse } from '../helpers/parser';
 
 /** Assert that the root is a BinaryNode with the given operator. */
 function binary(node: ASTNode, op: string): BinaryNode {

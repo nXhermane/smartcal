@@ -7,6 +7,12 @@ import { formulaResolverPlugin } from '../src/plugins/formula-resolver';
 import { memberAccessPlugin } from '../src/plugins/member-access';
 
 describe('SmartCalEngine', () => {
+  it('does not parse arithmetic without the core operators plugin', () => {
+    const engine = new SmartCalEngine();
+    expect(() => engine.evaluate('2 + 3')).toThrow();
+    expect(() => engine.evaluate('-3')).toThrow();
+  });
+
   it('evaluates a simple expression', () => {
     const engine = new SmartCalEngine().use(coreOperatorsPlugin);
     expect(engine.evaluate('2 + 3')).toBe(5);

@@ -1,9 +1,14 @@
 import { ASTChildrenExtractor } from '../ast/ast-extensions';
-import type { JITBinaryOpGenerator, JITNodeGenerator } from '../compiler/jit-extensions';
+import type {
+  JITBinaryOpGenerator,
+  JITNodeGenerator,
+  JITUnaryOpGenerator,
+} from '../compiler/jit-extensions';
 import type {
   VMBinaryOpHandler,
   VMLazyBinaryOpHandler,
   VMNodeVisitor,
+  VMUnaryOpHandler,
 } from '../compiler/vm-extensions';
 import type {
   AfterEvalHook,
@@ -167,6 +172,9 @@ export interface PluginContext {
      */
     addBinaryOp(op: string, generator: JITBinaryOpGenerator): void;
 
+    /** Registers a code generator for a prefix unary operator in JIT mode. */
+    addUnaryOp(op: string, generator: JITUnaryOpGenerator): void;
+
     /**
      * Registers a code generator for a custom AST node type in JIT mode.
      *
@@ -213,6 +221,9 @@ export interface PluginContext {
      * ctx.vm.addBinaryOp('&', (l, r) => (l as number) & (r as number));
      */
     addBinaryOp(op: string, handler: VMBinaryOpHandler): void;
+
+    /** Registers an evaluation handler for a prefix unary operator in VM mode. */
+    addUnaryOp(op: string, handler: VMUnaryOpHandler): void;
 
     /**
      * Registers a short-circuit (lazy) evaluation handler for a binary operator in VM mode.

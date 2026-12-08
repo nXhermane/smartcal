@@ -60,6 +60,8 @@ To deliver a modular codebase while keeping a turnkey out-of-the-box experience,
 
 > To learn how builders, registration, and hooks work under the hood, visit the [Internal Plugin Architecture](/en/internals/plugins-architecture) documentation.
 
+A `SmartCalEngine` created without plugins does not enable arithmetic operators; install `coreOperatorsPlugin` to use them. The legacy `SmartCal()` API remains preconfigured with this plugin.
+
 ---
 
 ## 4. Backward Compatibility & Global Engine

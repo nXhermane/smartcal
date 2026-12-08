@@ -117,14 +117,6 @@ export class Parser {
         return { type: 'Identifier', name };
       }
 
-      // Unary minus: -expr
-      case TokenKind.Minus: {
-        // Parse the operand with a high BP so it binds tightly
-        // (e.g. `-2 * 3` should parse as `(-2) * 3` not `-(2 * 3)`)
-        const operand = this.parseExpression(35);
-        return { type: 'Unary', op: '-', operand };
-      }
-
       // Grouped expression: (expr)
       case TokenKind.LParen: {
         const inner = this.parseExpression(0);
@@ -154,37 +146,6 @@ export class Parser {
       return customLed(op, left, minBP => this.parseExpression(minBP));
     }
     switch (op.kind) {
-      // Standard left-associative binary operators
-      case TokenKind.Plus:
-      case TokenKind.Minus:
-      case TokenKind.Star:
-      case TokenKind.Slash:
-      case TokenKind.Percent:
-      case TokenKind.Eq:
-      case TokenKind.NotEq:
-      case TokenKind.Lt:
-      case TokenKind.Gt:
-      case TokenKind.LtEq:
-      case TokenKind.GtEq:
-      case TokenKind.And:
-      case TokenKind.Or: {
-        const bp = this._getInfixBP(op.kind);
-        const right = this.parseExpression(bp); // left-associative: same BP
-        return {
-          type: 'Binary',
-          op: op.value as string,
-          left,
-          right,
-        };
-      }
-
-      // Exponentiation: right-associative
-      case TokenKind.Caret: {
-        const bp = this._getInfixBP(op.kind);
-        const right = this.parseExpression(bp - 1);
-        return { type: 'Binary', op: '^', left, right };
-      }
-
       // Ternary conditional: test ? consequent : alternate
       case TokenKind.Question: {
         // Parse the consequent with minBP = 0 (all operators are allowed)

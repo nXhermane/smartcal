@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { VariableNotFoundError } from '../../src';
 import { JITCompiler } from '../../src/compiler/jit-compiler';
-import { parse } from '../../src/parser/parser';
+import { SmartCalEngine } from '../../src/engine';
+import { coreFunctionsPlugin } from '../../src/plugins/core-functions';
+import { coreOperatorsPlugin } from '../../src/plugins/core-operators';
+import type { DataType } from '../../src/types';
+import { parse } from '../helpers/parser';
+
+const jitEngine = new SmartCalEngine().use(coreOperatorsPlugin).use(coreFunctionsPlugin);
 
 /** Shorthand: parse expression + JIT compile + run with data. */
-function jit(expr: string, data: Record<string, unknown> = {}, strict = false): number | string {
-  const fn = new JITCompiler({ strict, mode: 'jit' }).compile(parse(expr));
-  return fn(data);
+function jit(expr: string, data: DataType = {}, strict = false): number | string {
+  return jitEngine.evaluate(expr, data, { strict, mode: 'jit' });
 }
 
 describe('JITCompiler : literals', () => {
@@ -63,6 +68,15 @@ describe('JITCompiler : arithmetic', () => {
 
   it('unary minus with variable: -x', () => {
     expect(jit('-x', { x: 7 })).toBe(-7);
+  });
+});
+
+describe('JITCompiler : operator extensions', () => {
+  it('requires an extension for unary and binary operators', () => {
+    expect(() => new JITCompiler().compile(parse('2 + 3'))).toThrow(
+      'Unsupported binary operator: "+"',
+    );
+    expect(() => new JITCompiler().compile(parse('-3'))).toThrow('Unsupported unary operator: "-"');
   });
 });
 

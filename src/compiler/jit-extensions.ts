@@ -7,6 +7,8 @@ import { ExecutorOptions } from '../types';
  */
 export type JITBinaryOpGenerator = (l: string, r: string) => string;
 
+export type JITUnaryOpGenerator = (operand: string) => string;
+
 /**
  * JIT code generator for a custom AST node type.
  */
@@ -47,17 +49,23 @@ function assertValidHelperIdentifier(identifier: string): void {
 
 export interface JITExtensions {
   readonly binaryOps: ReadonlyMap<string, JITBinaryOpGenerator>;
+  readonly unaryOps: ReadonlyMap<string, JITUnaryOpGenerator>;
   readonly nodeGenerators: ReadonlyMap<string, JITNodeGenerator>;
   readonly runtimeHelpers: ReadonlyMap<string, JITRuntimeHelperProvider>;
 }
 
 export class JITExtensionsBuilder {
   private readonly _binaryOps: Map<string, JITBinaryOpGenerator> = new Map();
+  private readonly _unaryOps: Map<string, JITUnaryOpGenerator> = new Map();
   private readonly _nodeGenerators: Map<string, JITNodeGenerator> = new Map();
   private readonly _runtimeHelpers: Map<string, JITRuntimeHelperProvider> = new Map();
 
   addBinaryOp(op: string, generator: JITBinaryOpGenerator): void {
     this._binaryOps.set(op, generator);
+  }
+
+  addUnaryOp(op: string, generator: JITUnaryOpGenerator): void {
+    this._unaryOps.set(op, generator);
   }
 
   addNodeCodegen(nodeType: string, generator: JITNodeGenerator): void {
@@ -79,6 +87,7 @@ export class JITExtensionsBuilder {
   build(): JITExtensions {
     return {
       binaryOps: new Map(this._binaryOps),
+      unaryOps: new Map(this._unaryOps),
       nodeGenerators: new Map(this._nodeGenerators),
       runtimeHelpers: new Map(this._runtimeHelpers),
     };

@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { JITCompiler } from '../../src/compiler/jit-compiler';
 import { VMInterpreter } from '../../src/compiler/vm-interpreter';
-import { parse } from '../../src/parser/parser';
+import { SmartCalEngine } from '../../src/engine';
+import { coreFunctionsPlugin } from '../../src/plugins/core-functions';
+import { coreOperatorsPlugin } from '../../src/plugins/core-operators';
+import type { DataType } from '../../src/types';
+import { parse } from '../helpers/parser';
 
-const vm = new VMInterpreter();
+const vmEngine = new SmartCalEngine().use(coreOperatorsPlugin).use(coreFunctionsPlugin);
+const jitEngine = new SmartCalEngine().use(coreOperatorsPlugin).use(coreFunctionsPlugin);
 
 /** Shorthand: parse expression + VM evaluate with data. */
-function vmRun(expr: string, data: Record<string, unknown> = {}): number | string {
-  return vm.evaluate(parse(expr), data);
+function vmRun(expr: string, data: DataType = {}): number | string {
+  return vmEngine.evaluate(expr, data, { mode: 'vm' });
 }
 
 describe('VMInterpreter : literals', () => {
@@ -50,6 +54,16 @@ describe('VMInterpreter : arithmetic', () => {
 
   it('unary minus: -5', () => expect(vmRun('-5')).toBe(-5));
   it('unary minus with variable', () => expect(vmRun('-x', { x: 7 })).toBe(-7));
+});
+
+describe('VMInterpreter : operator extensions', () => {
+  it('requires an extension for unary and binary operators', () => {
+    const interpreter = new VMInterpreter();
+    expect(() => interpreter.evaluate(parse('2 + 3'), {})).toThrow(
+      'Unsupported binary operator: "+"',
+    );
+    expect(() => interpreter.evaluate(parse('-3'), {})).toThrow('Unsupported unary operator: "-"');
+  });
 });
 
 describe('VMInterpreter : comparisons (return 1 or 0)', () => {
@@ -114,7 +128,7 @@ describe('VMInterpreter : JIT parity check', () => {
    * For every expression below, the VM and JIT MUST return the same result.
    * This is the key correctness invariant of the dual-engine architecture.
    */
-  const cases: Array<[string, Record<string, unknown>]> = [
+  const cases: Array<[string, DataType]> = [
     ['price * (1 - discount)', { price: 100, discount: 0.2 }],
     ['a + b * c', { a: 1, b: 2, c: 3 }],
     ['x >= 10 ? x * 2 : x', { x: 15 }],
@@ -126,7 +140,7 @@ describe('VMInterpreter : JIT parity check', () => {
   for (const [expr, data] of cases) {
     it(`parity: ${expr}`, () => {
       const vmResult = vmRun(expr, data);
-      const jitResult = new JITCompiler().compile(parse(expr))(data);
+      const jitResult = jitEngine.evaluate(expr, data, { mode: 'jit' });
       expect(vmResult).toBe(jitResult);
     });
   }

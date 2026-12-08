@@ -61,6 +61,8 @@ Pour garantir une modularité maximale tout en offrant une expérience clé en m
 
 > Pour comprendre le fonctionnement interne des builders et des hooks, consultez la page dédiée : [Architecture Interne des Plugins](/internals/plugins-architecture).
 
+Un `SmartCalEngine` créé sans plugin n’active pas les opérateurs arithmétiques; ajoutez `coreOperatorsPlugin` pour les utiliser. L’API historique `SmartCal()` reste préconfigurée avec ce plugin.
+
 ---
 
 ## 4. Rétro-compatibilité & Instance Globale

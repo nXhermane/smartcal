@@ -3,11 +3,13 @@ import type {
   JITBinaryOpGenerator,
   JITNodeGenerator,
   JITRuntimeHelperProvider,
+  JITUnaryOpGenerator,
 } from '../compiler/jit-extensions';
 import type {
   VMBinaryOpHandler,
   VMLazyBinaryOpHandler,
   VMNodeVisitor,
+  VMUnaryOpHandler,
 } from '../compiler/vm-extensions';
 import type { SmartCalEngine } from '../engine';
 import type {
@@ -50,6 +52,7 @@ export class BoundPluginContext implements PluginContext {
   readonly jit = {
     addBinaryOp: (op: string, g: JITBinaryOpGenerator) =>
       this.engine._jitBuilder.addBinaryOp(op, g),
+    addUnaryOp: (op: string, g: JITUnaryOpGenerator) => this.engine._jitBuilder.addUnaryOp(op, g),
     addNodeCodegen: (t: string, g: JITNodeGenerator) =>
       this.engine._jitBuilder.addNodeCodegen(t, g),
     addRuntimeHelper: (id: string, provider: JITRuntimeHelperProvider) =>
@@ -58,6 +61,7 @@ export class BoundPluginContext implements PluginContext {
 
   readonly vm = {
     addBinaryOp: (op: string, h: VMBinaryOpHandler) => this.engine._vmBuilder.addBinaryOp(op, h),
+    addUnaryOp: (op: string, h: VMUnaryOpHandler) => this.engine._vmBuilder.addUnaryOp(op, h),
     addLazyBinaryOp: (op: string, h: VMLazyBinaryOpHandler) =>
       this.engine._vmBuilder.addLazyBinaryOp(op, h),
     addNodeVisitor: (t: string, v: VMNodeVisitor) => this.engine._vmBuilder.addNodeVisitor(t, v),

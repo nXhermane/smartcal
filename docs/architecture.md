@@ -101,8 +101,8 @@ The `PluginContext` exposes targeted builders for each layer:
 |---|---|
 | `ctx.scanner` | `addTokenHandler`, `addTwoCharOp`, `addSingleCharOp` |
 | `ctx.parser` | `addNud` (prefix), `addLed` (infix/postfix), `addPrecedence` |
-| `ctx.jit` | `addBinaryOp`, `addNodeCodegen`, `addRuntimeHelper` |
-| `ctx.vm` | `addBinaryOp`, `addLazyBinaryOp` (short-circuit), `addNodeVisitor` |
+| `ctx.jit` | `addBinaryOp`, `addUnaryOp`, `addNodeCodegen`, `addRuntimeHelper` |
+| `ctx.vm` | `addBinaryOp`, `addUnaryOp`, `addLazyBinaryOp` (short-circuit), `addNodeVisitor` |
 | `ctx.functions`| `register`, `registerMany` |
 | `ctx.hooks` | `beforeScan`, `afterScan`, `afterParse`, `beforeEval`, `afterEval` |
 | `ctx.ast` | `addChildrenExtractor` (for custom node traversal) |

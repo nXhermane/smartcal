@@ -5,7 +5,7 @@ const currentVersion = version;
 
 export default withMermaid({
   title: 'SmartCal',
-  description: 'Ultra High-Performance Mathematical & Logical Expression Engine for TypeScript / JavaScript',
+  description: "Moteur d'évaluation d'expressions mathématiques et logiques ultra-rapide pour TypeScript / JavaScript",
   lang: 'fr-FR',
   base: '/smartcal/',
   cleanUrls: true,
@@ -32,14 +32,14 @@ export default withMermaid({
 
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'API Reference', link: '/api/smartcal' },
+      { text: 'Référence API', link: '/api/smartcal' },
       { text: 'Architecture & Théorie', link: '/internals/architecture' },
       { text: 'Benchmarks', link: '/internals/benchmarks' },
       {
         text: `v${currentVersion}`,
         items: [
           { text: 'Changelog', link: 'https://github.com/nXhermane/smartcal/blob/master/CHANGELOG.md' },
-          { text: 'GitHub Repository', link: 'https://github.com/nXhermane/smartcal' },
+          { text: 'Dépôt GitHub', link: 'https://github.com/nXhermane/smartcal' },
         ],
       },
       {
@@ -87,6 +87,7 @@ export default withMermaid({
             { text: 'Architecture du Moteur', link: '/internals/architecture' },
             { text: 'Scanner & Pratt Parser', link: '/internals/pratt-parser' },
             { text: 'Compilateur JIT vs Fast VM', link: '/internals/jit-and-vm' },
+            { text: 'Architecture des Plugins', link: '/internals/plugins-architecture' },
             { text: 'Mesures & Benchmarks', link: '/internals/benchmarks' },
           ],
         },
@@ -173,6 +174,7 @@ export default withMermaid({
                 { text: 'Engine Architecture', link: '/en/internals/architecture' },
                 { text: 'Scanner & Pratt Parser', link: '/en/internals/pratt-parser' },
                 { text: 'JIT Compiler vs Fast VM', link: '/en/internals/jit-and-vm' },
+                { text: 'Plugin Architecture', link: '/en/internals/plugins-architecture' },
                 { text: 'Metrics & Benchmarks', link: '/en/internals/benchmarks' },
               ],
             },
@@ -184,7 +186,7 @@ export default withMermaid({
         ],
 
         footer: {
-          message: 'Released under MIT License.',
+          message: 'Distributed under MIT License.',
           copyright: `Copyright © 2026-present nXhermane`,
         },
 

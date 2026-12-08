@@ -1,18 +1,18 @@
 import { globalEngine } from '../global-engine';
-import type { DataType, ExecutorOptions } from '../types';
+import type { DataType, EvaluationResult, ExecutorOptions } from '../types';
 
 export type SmartCalOptions = ExecutorOptions;
 /**
  * Evaluate a formula expression against a data object.
  *
  * @param expression  The formula string to evaluate.
- * @param data        Variable bindings. Values can be numbers, strings, or
- *                    `CompiledExpression` objects (f_* sub-formula pattern).
+ * @param data        Variable bindings. Values can be numbers, strings, arrays, or
+ *                    `CompiledExpression` objects (`f_*` sub-formula pattern).
  * @param options.mode   Execution engine: `'auto'` (default) | `'jit'` | `'vm'`.
  * @param options.strict When `true`, throws VariableNotFoundError if a variable
  *                       referenced in the expression is absent from `data`.
  *                       When `false` (default), missing variables silently default to `0`.
- * @returns           The result of the expression as a `number` or `string`.
+ * @returns           The result of the expression as a number, string, or array.
  *
  * @throws {ScanError}   If the expression contains an unrecognized character.
  * @throws {ParseError}  If the expression is syntactically invalid.
@@ -30,6 +30,6 @@ export default function SmartCal(
   expression: string,
   data: DataType = {},
   options: SmartCalOptions = {},
-): number | string {
+): EvaluationResult {
   return globalEngine.evaluate(expression, data, options);
 }

@@ -1,12 +1,40 @@
 import { describe, expect, it } from 'vitest';
+import { SmartCalEngine } from '../../src/engine';
 import { ScanError } from '../../src/errors/index';
+import { arrayLiteralsPlugin } from '../../src/plugins/array-literals';
+import { conditionalsPlugin } from '../../src/plugins/conditionals';
+import { coreOperatorsPlugin } from '../../src/plugins/core-operators';
+import { functionCallsPlugin } from '../../src/plugins/function-calls';
+import { groupingPlugin } from '../../src/plugins/grouping';
+import { identifiersPlugin } from '../../src/plugins/identifiers';
+import { literalsPlugin } from '../../src/plugins/literals';
+import { memberAccessPlugin } from '../../src/plugins/member-access';
 import { Scanner } from '../../src/scanner/scanner';
-import { TokenKind } from '../../src/scanner/token';
+import { TokenKind, type TokenKindId } from '../../src/scanner/token';
+
+const scannerEngine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin)
+  .use(coreOperatorsPlugin)
+  .use(conditionalsPlugin)
+  .use(functionCallsPlugin)
+  .use(arrayLiteralsPlugin)
+  .use(memberAccessPlugin);
+const scannerExtensions = scannerEngine._scannerBuilder.build();
+
+class ScannerTestError extends Error {
+  override readonly name = 'ScannerTestError';
+}
+
+function configuredScanner(src: string): Scanner {
+  return new Scanner(src, scannerExtensions);
+}
 
 /** Fully tokenize a source string into an array of token kinds */
-function tokenKinds(src: string): TokenKind[] {
-  const s = new Scanner(src);
-  const kinds: TokenKind[] = [];
+function tokenKinds(src: string): TokenKindId[] {
+  const s = configuredScanner(src);
+  const kinds: TokenKindId[] = [];
   for (;;) {
     const t = s.next();
     kinds.push(t.kind);
@@ -16,9 +44,9 @@ function tokenKinds(src: string): TokenKind[] {
 }
 
 /** Fully tokenize a source string into an array of [kind, value] pairs */
-function tokens(src: string): Array<{ kind: TokenKind; value: string | number }> {
-  const s = new Scanner(src);
-  const result: Array<{ kind: TokenKind; value: string | number }> = [];
+function tokens(src: string): Array<{ kind: TokenKindId; value: string | number }> {
+  const s = configuredScanner(src);
+  const result: Array<{ kind: TokenKindId; value: string | number }> = [];
   for (;;) {
     const { kind, value } = s.next();
     result.push({ kind, value });
@@ -35,7 +63,9 @@ function tokens(src: string): Array<{ kind: TokenKind; value: string | number }>
 function at<T>(arr: T[], index: number): T {
   const item = arr[index];
   if (item === undefined) {
-    throw new Error(`Expected element at index ${index} but array has length ${arr.length}`);
+    throw new ScannerTestError(
+      `Expected element at index ${index} but array has length ${arr.length}`,
+    );
   }
   return item;
 }
@@ -202,8 +232,17 @@ describe('Scanner : whitespace handling', () => {
 });
 
 describe('Scanner : peek / next / expect contract', () => {
+  it('does not recognize language atoms or grouping without plugins', () => {
+    expect(() => new Scanner('42').next()).toThrow(ScanError);
+    expect(() => new Scanner('"text"').next()).toThrow(ScanError);
+    expect(() => new Scanner('name').next()).toThrow(ScanError);
+    expect(() => new Scanner('(').next()).toThrow(ScanError);
+    expect(() => new Scanner('+').next()).toThrow(ScanError);
+    expect(() => new Scanner('?').next()).toThrow(ScanError);
+  });
+
   it('peek does not consume the token', () => {
-    const s = new Scanner('42');
+    const s = configuredScanner('42');
     const first = s.peek();
     const second = s.peek();
     expect(first).toBe(second); // same object reference (cached)
@@ -212,17 +251,17 @@ describe('Scanner : peek / next / expect contract', () => {
   });
 
   it('expect succeeds when kind matches', () => {
-    const s = new Scanner('(');
+    const s = configuredScanner('(');
     expect(() => s.expect(TokenKind.LParen)).not.toThrow();
   });
 
   it('expect throws ScanError when kind does not match', () => {
-    const s = new Scanner('+');
+    const s = configuredScanner('+');
     expect(() => s.expect(TokenKind.LParen)).toThrow(ScanError);
   });
 
   it('returns EOF at end of input', () => {
-    const s = new Scanner('');
+    const s = configuredScanner('');
     expect(s.next().kind).toBe(TokenKind.EOF);
     expect(s.next().kind).toBe(TokenKind.EOF); // idempotent
   });

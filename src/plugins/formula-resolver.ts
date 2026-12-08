@@ -1,12 +1,12 @@
 import { FormulaResolutionError } from '../errors/index';
 import type { SmartCalPlugin } from '../plugin/types';
-import type { CompiledExpression, DataType } from '../types';
+import type { CompiledExpression, DataType, EvaluationResult } from '../types';
 
 /** A data object that may contain CompiledExpression sub-formulas. */
-export type RawData = Record<string, number | string | CompiledExpression>;
+export type RawData = Record<string, EvaluationResult | CompiledExpression>;
 
 /** A flat data object suitable for passing to JIT/VM - no nested formulas. */
-export type ResolvedData = Record<string, number | string>;
+export type ResolvedData = Record<string, EvaluationResult>;
 
 /**
  * Resolves all `CompiledExpression` entries in `data` into concrete values,
@@ -21,7 +21,7 @@ export class FormulaResolver {
    * dependency order.
    *
    * @param data   Raw input (may contain CompiledExpression sub-formulas).
-   * @returns      Flat object with every value as `number | string`.
+   * @returns      Flat object with every value as an expression result.
    * @throws {FormulaResolutionError} on circular references.
    */
   static resolve(data: RawData): ResolvedData {
@@ -32,9 +32,9 @@ export class FormulaResolver {
     // Collect all keys up front so the cycle detector has the full picture.
     const keys = Object.keys(data);
 
-    function resolveKey(key: string): number | string {
+    function resolveKey(key: string): EvaluationResult {
       // Already resolved - return cached value.
-      if (done.has(key)) return result[key] as number | string;
+      if (done.has(key)) return result[key] as EvaluationResult;
 
       // Cycle detected.
       if (inProgress.has(key)) {
@@ -47,7 +47,7 @@ export class FormulaResolver {
       const val = data[key];
 
       // Primitive - no resolution needed.
-      if (typeof val === 'number' || typeof val === 'string') {
+      if (typeof val === 'number' || typeof val === 'string' || Array.isArray(val)) {
         result[key] = val;
         done.add(key);
         return val;
@@ -63,14 +63,19 @@ export class FormulaResolver {
       // Also include primitive values not yet processed (they don't need ordering).
       for (const k of keys) {
         const v = data[k];
-        if ((typeof v === 'number' || typeof v === 'string') && !(k in partialData)) {
+        if (
+          (typeof v === 'number' || typeof v === 'string' || Array.isArray(v)) &&
+          !(k in partialData)
+        ) {
           partialData[k] = v;
         }
       }
 
       const evaluated = (val as CompiledExpression).evaluate(partialData);
-      const resolved: number | string =
-        typeof evaluated === 'number' || typeof evaluated === 'string' ? evaluated : 0;
+      const resolved: EvaluationResult =
+        typeof evaluated === 'number' || typeof evaluated === 'string' || Array.isArray(evaluated)
+          ? evaluated
+          : 0;
 
       result[key] = resolved;
       done.add(key);

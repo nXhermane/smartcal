@@ -1,4 +1,4 @@
-import { ASTExtensions, ASTExtensionsBuilder } from './ast/ast-extensions';
+import { ASTExtensions, ASTExtensionsBuilder, type ASTNodeDefinition } from './ast/ast-extensions';
 import { type ASTNode, extractRequiredVariables } from './ast/nodes';
 import { createExecutor } from './compiler/execution-strategy';
 import { type JITExtensions, JITExtensionsBuilder } from './compiler/jit-extensions';
@@ -13,7 +13,7 @@ import type { SmartCalPlugin } from './plugin/types';
 import { InstanceFunctionRegistry } from './registry/instance-registry';
 import { Scanner } from './scanner/scanner';
 import { type ScannerExtensions, ScannerExtensionsBuilder } from './scanner/scanner-extensions';
-import type { CompiledExpression, DataType, ExecutorOptions } from './types';
+import type { CompiledExpression, DataType, EvaluationResult, ExecutorOptions } from './types';
 
 export type EngineOptions = ExecutorOptions;
 export type EvalOptions = ExecutorOptions;
@@ -38,6 +38,14 @@ export class SmartCalEngine {
 
   constructor(_options: EngineOptions = {}) {}
 
+  /** @internal Registers the complete runtime and traversal contract for a node type. */
+  _registerNodeDefinition(definition: ASTNodeDefinition): void {
+    this._astBuilder.addNodeDefinition(definition);
+    this._jitBuilder.addNodeCodegen(definition.type, definition.generateJIT);
+    this._vmBuilder.addNodeVisitor(definition.type, definition.evaluateVM);
+    this._cacheValid = false;
+  }
+
   /**
    * Registers a plugin on this instance.
    * Idempotent: an already-installed plugin (same name) is silently ignored.
@@ -61,7 +69,7 @@ export class SmartCalEngine {
     this._cacheValid = true;
   }
 
-  evaluate(expression: string, data: DataType = {}, options: EvalOptions = {}): number | string {
+  evaluate(expression: string, data: DataType = {}, options: EvalOptions = {}): EvaluationResult {
     if (!expression || expression.trim().length === 0) {
       throw new InvalidFormulaError('Expression cannot be empty.', expression ?? '');
     }
@@ -141,7 +149,7 @@ export class SmartCalEngine {
 
     return {
       type: 'CompiledExpression' as const,
-      evaluate<T extends DataType>(data: T): number | string {
+      evaluate<T extends DataType>(data: T): EvaluationResult {
         const resolved = hooks.runBeforeEval(data, options);
         let result = executor(resolved);
         result = hooks.runAfterEval(result, options);
@@ -159,10 +167,10 @@ export class SmartCalEngine {
   }
 
   extractVariables(expressionOrAst: string | ASTNode): string[] {
+    this._ensureCache();
     let ast: ASTNode;
 
     if (typeof expressionOrAst === 'string') {
-      this._ensureCache();
       const source = this._hooks.runBeforeScan(expressionOrAst);
       const scanner = new Scanner(source, this._cachedScanner);
       const tokens = this._hooks.runAfterScan(scanner.scanTokens());

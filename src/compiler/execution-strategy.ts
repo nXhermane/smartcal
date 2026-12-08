@@ -1,6 +1,6 @@
 import type { ASTNode } from '../ast/nodes';
 import type { InstanceFunctionRegistry } from '../registry/instance-registry';
-import { DataType, ExecutorOptions } from '../types';
+import { DataType, EvaluationResult, ExecutorOptions } from '../types';
 import { type CompiledFn, isJITAvailable, JITCompiler } from './jit-compiler';
 import type { JITExtensions } from './jit-extensions';
 import type { VMExtensions } from './vm-extensions';
@@ -16,13 +16,13 @@ export interface ExecutorContext {
  * Compile an AST into a callable function using the selected execution mode.
  *
  * Returns a `CompiledFn` that accepts a `DataType` record and returns
- * `number | string`.
+ * `EvaluationResult`.
  */
 export function createExecutor(
   ast: ASTNode,
   options: ExecutorOptions,
   ctx: ExecutorContext = {},
-): (data: DataType) => number | string {
+): (data: DataType) => EvaluationResult {
   const { mode = 'auto', strict = false } = options;
   const useJIT = mode === 'jit' || (mode === 'auto' && isJITAvailable());
 

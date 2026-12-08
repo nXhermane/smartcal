@@ -1,3 +1,6 @@
+/** Values returned by expressions; arrays may be nested by array literals. */
+export type EvaluationResult = number | string | EvaluationResult[];
+
 /**
  * Represents the interface for pre-compiled formula expressions.
  */
@@ -9,9 +12,9 @@ export interface CompiledExpression {
    * Evaluates the compiled expression with the provided data.
    *
    * @param data - Object containing variable bindings.
-   * @returns Evaluated result as number or string.
+   * @returns Evaluated number, string, or array result.
    */
-  evaluate<T extends DataType>(data: T): string | number;
+  evaluate<T extends DataType>(data: T): EvaluationResult;
 
   /**
    * Returns the string representation of the original formula expression.
@@ -21,9 +24,9 @@ export interface CompiledExpression {
 
 /**
  * Represents the data object passed to expression evaluation functions.
- * Keys are variable names, and values can be numbers, strings, or precompiled expressions.
+ * Keys are variable names, and values can be expression results or precompiled expressions.
  */
-export type DataType = Record<string, number | string | CompiledExpression>;
+export type DataType = Record<string, EvaluationResult | CompiledExpression>;
 
 /**
  * Enumeration for boolean condition results in expressions.

@@ -80,6 +80,9 @@ const bmi = SmartCal('weight / (height ^ 2)', { weight: 70, height: 1.75 }); // 
 // Ternary expressions
 console.log(SmartCal('score >= 80 ? "A" : "B"', { score: 85 })); // "A"
 
+// Array literals return arrays in both JIT and VM modes
+console.log(SmartCal('[1, 2, 3]')); // [1, 2, 3]
+
 // Unicode support
 console.log(SmartCal('café + quantité', { café: 2.5, quantité: 4 })); // 6.5
 ```
@@ -104,6 +107,31 @@ const jit = compile('price * quantity', { mode: 'jit' });   // Maximum performan
 const vm  = compile('price * quantity', { mode: 'vm' });    // CSP-safe
 const auto = compile('price * quantity', { mode: 'auto' }); // Adaptive
 ```
+
+### Plugin Architecture
+
+The legacy `SmartCal()`, `compile()`, and related global APIs use `globalEngine`, which explicitly composes the standard language plugins. A new `SmartCalEngine` starts empty; install only the syntax and semantics that the instance should support:
+
+```typescript
+import {
+  SmartCalEngine,
+  coreOperatorsPlugin,
+  groupingPlugin,
+  identifiersPlugin,
+  literalsPlugin,
+} from 'smartcal';
+
+const engine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(groupingPlugin)
+  .use(coreOperatorsPlugin);
+
+engine.evaluate('price * 2', { price: 12 }); // 24
+```
+
+Plugins can contribute tokens, Pratt rules, AST traversal, VM evaluation, and JIT generation through `ctx.ast.addNodeDefinition(...)`. See the [plugin architecture guide](./docs/internals/plugins-architecture.md) for the complete contract.
+
 ### Strict Mode
 
 By default, a variable absent from `data` silently evaluates to `0`.  
@@ -135,7 +163,7 @@ expr.evaluate({ price: 100 });          // throws VariableNotFoundError("tax")
 > // ['price', 'discount']
 >
 > const missing = needed.filter(v => !(v in data));
-> if (missing.length) throw new Error(`Missing: ${missing.join(', ')}`);
+> if (missing.length) console.warn(`Missing: ${missing.join(', ')}`);
 > ```
 
 
@@ -229,7 +257,7 @@ Full documentation is available at [nxhermane.github.io/smartcal](https://nxherm
 
 ```typescript
 // Direct evaluation
-SmartCal(expression: string, data?: DataType, options?: SmartCalOptions): number | string
+SmartCal(expression: string, data?: DataType, options?: SmartCalOptions): EvaluationResult
 
 // Validate syntax
 isValidExpression(expression: string): boolean
@@ -253,6 +281,10 @@ extractVariables(expression: string): string[]
 | `IncorrectSyntaxError` | Legacy syntax error |
 | `InvalidFormulaError` | Empty formula |
 | `VariableNotFoundError` | Variable not found in strict mode |
+| `PluginRegistrationError` | Conflicting plugin token or AST definition |
+| `InvalidRuntimeHelperError` | Invalid or reserved JIT helper identifier |
+| `ASTTraversalError` | Missing AST node traversal definition |
+| `PluginError` | Base class for plugin configuration errors |
 
 ---
 

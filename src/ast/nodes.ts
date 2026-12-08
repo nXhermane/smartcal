@@ -1,4 +1,5 @@
-import { ASTExtensions } from './ast-extensions';
+import { ASTTraversalError } from '../errors/index';
+import type { ASTExtensions } from './ast-extensions';
 
 /** A numeric or string literal: `42`, `3.14`, `"hello"`. */
 export interface LiteralNode {
@@ -53,7 +54,7 @@ export interface ConditionalNode {
 
 /**
  * A function call: `max(a, b)`, `round(price, 2)`.
- * The name is resolved against the `FunctionRegistry` at compile time.
+ * The name is resolved against the engine's installed function plugins.
  */
 export interface FunctionCallNode {
   readonly type: 'FunctionCall';
@@ -88,7 +89,7 @@ export interface MemberExpressionNode {
  * The discriminant field `type` allows TypeScript (and the JIT compiler) to
  * narrow exhaustively without any runtime `instanceof` checks.
  */
-export type ASTNode =
+export type BuiltinASTNode =
   | LiteralNode
   | IdentifierNode
   | UnaryNode
@@ -102,6 +103,9 @@ export interface CustomASTNode {
   type: string;
   [key: string]: unknown;
 }
+
+/** A built-in AST node or a node type registered by a plugin. */
+export type ASTNode = BuiltinASTNode | CustomASTNode;
 
 export const isLiteral = (n: ASTNode): n is LiteralNode => n.type === 'Literal';
 export const isIdentifier = (n: ASTNode): n is IdentifierNode => n.type === 'Identifier';
@@ -122,50 +126,15 @@ export function extractRequiredVariables(ast: ASTNode, astExtensions: ASTExtensi
   const vars = new Set<string>();
 
   function walk(node: ASTNode): void {
-    switch (node.type) {
-      case 'Identifier': {
-        // Only collect non-f_* identifiers as "required variables"
-        if (!node.name.startsWith('f_')) {
-          vars.add(node.name);
-        }
-        break;
-      }
-      case 'Unary':
-        walk(node.operand);
-        break;
-      case 'Binary':
-        walk(node.left);
-        walk(node.right);
-        break;
-      case 'Conditional':
-        walk(node.test);
-        walk(node.consequent);
-        walk(node.alternate);
-        break;
-      case 'FunctionCall':
-        for (const arg of node.args) walk(arg);
-        break;
-      case 'ArrayLiteral':
-        for (const el of node.elements) walk(el);
-        break;
-      case 'MemberExpression':
-        walk(node.object);
-        if (node.computed) walk(node.property);
-        break;
-      case 'Literal':
-        break;
-      default: {
-        const _node = node as CustomASTNode;
-        const extractor = astExtensions.extractors.get(_node.type);
-        if (extractor) {
-          const children = extractor(node as Record<string, unknown>);
-          for (const child of children) walk(child as ASTNode);
-          break;
-        }
-        const _exhaustive: never = node;
-        // unreachable if ASTNode is exhaustive
-      }
+    const definition = astExtensions.definitions.get(node.type);
+    if (definition) {
+      const customNode = node as Record<string, unknown>;
+      for (const name of definition.variables?.(customNode) ?? []) vars.add(name);
+      for (const child of definition.children(customNode)) walk(child);
+      return;
     }
+
+    throw new ASTTraversalError(node.type);
   }
 
   walk(ast);

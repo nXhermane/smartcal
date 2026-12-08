@@ -1,5 +1,5 @@
 /**
- * All token kinds recognized by the SmartCal Scanner.
+ * Stable token identities for the standard language profile.
  *
  * Integer values are stable and used directly as keys in the Binding Power
  * table to avoid any Map/object lookup overhead.
@@ -55,12 +55,15 @@ export enum TokenKind {
   EOF = 99,
 }
 
+/** A token identity supplied by the core or registered by a plugin. */
+export type TokenKindId = number | string;
+
 /**
  * A single lexical unit produced by the Scanner.
  */
 export interface Token {
   /** The syntactic category of this token. */
-  readonly kind: TokenKind;
+  readonly kind: TokenKindId;
   /**
    * The semantic value:
    * - `TokenKind.Number`     → parsed `number`

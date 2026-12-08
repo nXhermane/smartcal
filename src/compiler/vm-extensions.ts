@@ -1,24 +1,32 @@
 import { ASTNode } from '../ast/nodes';
-import { ExecutorOptions } from '../types';
+import type { FunctionLookup } from '../registry/function-registry';
+import { EvaluationResult, ExecutorOptions } from '../types';
 import type { DataRecord } from './vm-interpreter';
 
-export type VMBinaryOpHandler = (l: unknown, r: unknown) => number | string;
+export type VMBinaryOpHandler = (l: unknown, r: unknown) => EvaluationResult;
 
-export type VMUnaryOpHandler = (operand: unknown) => number | string;
+export type VMUnaryOpHandler = (operand: unknown) => EvaluationResult;
 
 export type VMLazyBinaryOpHandler = (
   leftNode: ASTNode,
   rightNode: ASTNode,
-  evalNode: (node: ASTNode) => number | string,
+  evalNode: (node: ASTNode) => EvaluationResult,
   options: ExecutorOptions,
-) => number | string;
+) => EvaluationResult;
+
+export interface VMNodeContext {
+  readonly functions?: FunctionLookup;
+  unary(operator: string, operand: ASTNode, data: DataRecord): EvaluationResult;
+  binary(operator: string, left: ASTNode, right: ASTNode, data: DataRecord): EvaluationResult;
+}
 
 export type VMNodeVisitor = (
   node: Record<string, unknown>,
-  visit: (subNode: unknown, data: DataRecord) => number | string,
+  visit: (subNode: unknown, data: DataRecord) => EvaluationResult,
   data: DataRecord,
   options: ExecutorOptions,
-) => number | string;
+  context: VMNodeContext,
+) => EvaluationResult;
 
 export interface VMExtensions {
   readonly binaryOps: ReadonlyMap<string, VMBinaryOpHandler>;

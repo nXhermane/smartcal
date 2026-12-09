@@ -14,7 +14,7 @@ SmartCal ships language features as separate plugins. The global APIs (`SmartCal
 | `functionCallsPlugin` | Function-call syntax and dispatch to the engine's function registry. | It does not install math functions by itself. |
 | `coreFunctionsPlugin` | Standard math functions: `abs`, `min`, `max`, `round`, `floor`, `ceil`, `sqrt`, `sin`, `cos`, `tan`, `log`, `pow`, `log2`, `log10`, `sign`, `trunc`, `exp`, and `hypot`. | Pair with `functionCallsPlugin` to parse calls. |
 | `arrayLiteralsPlugin` | Array literals such as `[1, 2, 3]`, including nested arrays. | JIT and VM both return actual arrays. |
-| `memberAccessPlugin` | Dot-property access and computed access with `[]`. | Public `DataType` values are numbers, strings, arrays, or compiled expressions; arbitrary nested objects are not included in the declared type. |
+| `memberAccessPlugin` | Dot-property and computed `[]` access over recursive arrays and plain objects. | Missing members return `0` unless strict mode is enabled, which throws `VariableNotFoundError`; present values outside the supported types throw `UnsupportedValueError` in both modes. |
 | `formulaResolverPlugin` | Resolves `CompiledExpression` values passed in the input data. | Since `1.2.0`, the data key can be any variable name, not only an `f_*` name. Dependencies must appear before formulas that use them. |
 
 The order in `globalEngine` is `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals`, and `formula-resolver`.
@@ -39,4 +39,4 @@ const engine = new SmartCalEngine()
 console.log(engine.evaluate('price * 2', { price: 12 })); // 24
 ```
 
-To add function calls, install `functionCallsPlugin` and register the functions the engine should expose; standard math functions are a separate opt-in via `coreFunctionsPlugin`. For custom syntax or AST node handlers, see the [plugin architecture](/internals/plugins-architecture).
+To add function calls, install `functionCallsPlugin` and register the functions the engine should expose; standard math functions are a separate opt-in via `coreFunctionsPlugin`. For custom syntax or AST node handlers, see the [plugin architecture](/internals/plugins-architecture). To install an extension on the shared global engine, use [`usePlugin()`](/api/use-plugin).

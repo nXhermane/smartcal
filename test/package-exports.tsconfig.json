@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["./package-exports.types.ts", "./package-exports.types.cts"],
+  "exclude": []
+}

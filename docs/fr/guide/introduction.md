@@ -11,7 +11,7 @@ flowchart LR
     P --> A["AST extensible"]
     A --> J["JIT : JavaScript généré"]
     A --> V["VM : sans génération dynamique"]
-    J --> R["Résultat : nombre, chaîne ou tableau"]
+    J --> R["Scalaire, tableau ou objet imbriqué"]
     V --> R
 ```
 
@@ -31,4 +31,4 @@ Les API globales installent des plugins pour les nombres et chaînes, les identi
 
 `new SmartCalEngine()` n’installe aucune de ces capacités. Une application peut ainsi composer un langage réduit ou ajouter une syntaxe sans valeurs par défaut cachées. Consultez l’[architecture des plugins](/fr/internals/plugins-architecture) pour connaître le contrat d’extension.
 
-Le paquet n’a pas de dépendance de production et fournit des points d’entrée ESM et CommonJS. Les résultats d’évaluation peuvent être des nombres, des chaînes ou des tableaux imbriqués.
+Le paquet n’a pas de dépendance de production et fournit des points d’entrée ESM et CommonJS. Les résultats incluent des nombres, des chaînes, des tableaux imbriqués et des objets simples récursifs.

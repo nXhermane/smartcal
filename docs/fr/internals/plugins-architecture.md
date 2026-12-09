@@ -4,6 +4,8 @@ SmartCal est conçu selon un modèle modulaire où les capacités d'extension (o
 
 Cette documentation détaille **le fonctionnement interne** de ce système au sein du moteur.
 
+Les API destinées aux applications s’importent depuis `smartcal`; les auteurs de plugins importent les contrats d’extension pris en charge depuis `smartcal/plugin`.
+
 ---
 
 ## 1. Le Contrat `SmartCalPlugin`
@@ -15,12 +17,12 @@ export interface SmartCalPlugin {
   /** Identifiant unique utilisé pour dédupliquer les plugins installés. */
   readonly name: string;
   install(ctx: PluginContext): void;
-  uninstall?(ctx: PluginContext): void;
 }
 ```
 
 - **`name`** : identifiant unique utilisé par le `PluginRegistry` pour la déduplication lors des appels à `engine.use(plugin)`. Le registre n’associe pas de version aux plugins.
 - **`install(ctx)`** : méthode appelée une seule fois lors de l'enregistrement. Le moteur injecte une instance de `PluginContext` pour permettre au plugin de déclarer ses contributions.
+- L’installation est cumulative : le moteur ne fournit ni `unuse()` ni rollback sûr des contributions; le contrat ne promet donc pas de désinstallation.
 
 ---
 
@@ -135,7 +137,7 @@ Le Pratt parser fournit à chaque handler un `ParserContext` contrôlé (`peek`,
 Un plugin déclare chaque forme AST en une seule fois : le parcours, l'évaluation VM et la génération JIT sont regroupés. Les anciens enregistrements parallèles `addNodeCodegen` et `addNodeVisitor` ne font pas partie du contrat.
 
 ```typescript
-import type { ASTNode } from 'smartcal';
+import type { ASTNode } from 'smartcal/plugin';
 
 ctx.ast.addNodeDefinition({
   type: 'Double',
@@ -153,6 +155,6 @@ Les erreurs de configuration et d'extension sont typées : `PluginRegistrationEr
 
 `new SmartCalEngine()` ne charge aucun langage. L'instance reconnaît uniquement les tokens et nœuds fournis par les plugins qu'on lui a ajoutés.
 
-Les API historiques utilisent `globalEngine`, qui compose explicitement `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals` et `formula-resolver`. `FunctionRegistry` reste une façade de compatibilité reliée à ce moteur global; les moteurs isolés n'en héritent pas.
+Les API globales utilisent `globalEngine`, qui compose explicitement `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals` et `formula-resolver`. `FunctionRegistry` reste une façade reliée à ce moteur global; les moteurs isolés n'en héritent pas. Utilisez [`usePlugin()`](/fr/api/use-plugin) pour ajouter un plugin au moteur global partagé; cette installation ne s’applique pas aux moteurs isolés et ne peut pas être annulée.
 
-Les résultats sont typés `EvaluationResult` (`number`, `string` ou tableau, éventuellement imbriqué); le VM et le JIT renvoient la même valeur pour les littéraux de tableaux.
+Les résultats sont typés `EvaluationResult` : `number`, `string`, tableaux récursifs ou objets simples récursifs. Le JIT et la VM préservent les mêmes valeurs pour les accès membres et les littéraux de tableaux; une propriété absente suit le mode strict, et une valeur présente hors du contrat lève `UnsupportedValueError`.

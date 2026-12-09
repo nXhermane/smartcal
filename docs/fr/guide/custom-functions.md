@@ -38,7 +38,7 @@ Le registre ne possède pas de méthode `listAll()` ni `clearCustom()`. Une fonc
 
 ## Enregistrer une fonction sur un moteur personnalisé
 
-Pour un moteur isolé, enregistrez la fonction dans un plugin et installez aussi la syntaxe des appels :
+Pour un moteur isolé, enregistrez la fonction dans un plugin et installez aussi la syntaxe des appels. Le contrat `SmartCalPlugin` s’importe depuis `smartcal/plugin` :
 
 ```typescript
 import {
@@ -47,7 +47,7 @@ import {
   identifiersPlugin,
   literalsPlugin,
 } from 'smartcal';
-import type { SmartCalPlugin } from 'smartcal';
+import type { SmartCalPlugin } from 'smartcal/plugin';
 
 const domainFunctions: SmartCalPlugin = {
   name: 'domain-functions',
@@ -67,4 +67,4 @@ const engine = new SmartCalEngine()
 engine.evaluate('clamp(speed, 0, 130)', { speed: 150 }); // 130
 ```
 
-Pour la liste complète des plugins standards et de leurs responsabilités, consultez les [plugins intégrés](/fr/guide/built-in-plugins).
+Pour la liste complète des plugins standards et de leurs responsabilités, consultez les [plugins intégrés](/fr/guide/built-in-plugins). Pour installer un plugin sur le moteur global partagé, consultez l’API [`usePlugin()`](/fr/api/use-plugin).

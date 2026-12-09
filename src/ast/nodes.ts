@@ -1,4 +1,4 @@
-import { ASTTraversalError } from '../errors/index';
+import { ASTTraversalError } from '../errors/errors';
 import type { ASTExtensions } from './ast-extensions';
 
 /** A numeric or string literal: `42`, `3.14`, `"hello"`. */

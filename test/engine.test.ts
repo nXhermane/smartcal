@@ -5,7 +5,7 @@ import {
   ASTTraversalError,
   InvalidRuntimeHelperError,
   PluginRegistrationError,
-} from '../src/errors/index';
+} from '../src/errors/errors';
 import { globalEngine } from '../src/global-engine';
 import { arrayLiteralsPlugin } from '../src/plugins/array-literals';
 import { conditionalsPlugin } from '../src/plugins/conditionals';

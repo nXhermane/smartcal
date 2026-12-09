@@ -1,4 +1,4 @@
-import { ScanError } from '../errors/index';
+import { ScanError } from '../errors/errors';
 import { encodeTwoCharKey, type ScannerExtensions } from './scanner-extensions';
 import { EOF_TOKEN, type Token, TokenKind, type TokenKindId } from './token';
 

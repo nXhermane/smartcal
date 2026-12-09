@@ -58,6 +58,9 @@ console.log(bmi); // environ 22.86
 
 console.log(SmartCal('score >= 80 ? "A" : "B"', { score: 85 })); // "A"
 console.log(SmartCal('[1, 2, 3]')); // [1, 2, 3], un vrai tableau
+console.log(SmartCal('customer.address.city', {
+  customer: { address: { city: 'Lyon' } },
+})); // 'Lyon'
 ```
 
 Les comparaisons et opérateurs logiques produisent `1` ou `0`. Les littéraux de tableaux renvoient des tableaux réels dans les modes JIT et VM.
@@ -85,7 +88,7 @@ const auto = compile('price * quantity', { mode: 'auto' }); // mode par défaut
 
 ## Mode strict
 
-Par défaut, une variable absente des données vaut `0`. Activez `strict` pour lever `VariableNotFoundError` :
+Par défaut, une variable ou une propriété absente des données vaut `0`. Activez `strict` pour lever `VariableNotFoundError`. Une propriété présente contenant une valeur hors des types récursifs pris en charge lève `UnsupportedValueError` dans les deux modes :
 
 ```typescript
 import SmartCal, { VariableNotFoundError } from 'smartcal';
@@ -103,7 +106,7 @@ Utilisez `extractVariables()` pour vérifier les variables attendues et `isValid
 
 ## Plugins
 
-L’API historique `SmartCal()`, `compile()` et les fonctions globales utilisent `globalEngine`, qui installe explicitement le profil standard. Une nouvelle instance `SmartCalEngine` est vide; installez les plugins dont elle a besoin :
+Les API globales `SmartCal()`, `compile()` et les fonctions associées utilisent `globalEngine`, qui installe explicitement le profil standard. Une nouvelle instance `SmartCalEngine` est vide; installez les plugins dont elle a besoin :
 
 ```typescript
 import {
@@ -121,7 +124,7 @@ const engine = new SmartCalEngine()
 engine.evaluate('price * 2', { price: 12 }); // 24
 ```
 
-Ajoutez `groupingPlugin`, `conditionalsPlugin`, `functionCallsPlugin`, `coreFunctionsPlugin`, `arrayLiteralsPlugin` ou `memberAccessPlugin` si vos formules en ont besoin. Consultez le [catalogue des plugins intégrés](https://nxhermane.github.io/smartcal/guide/built-in-plugins) et la [documentation de l’architecture des plugins](https://nxhermane.github.io/smartcal/internals/plugins-architecture) pour connaître les fonctionnalités et les contrats.
+Ajoutez `groupingPlugin`, `conditionalsPlugin`, `functionCallsPlugin`, `coreFunctionsPlugin`, `arrayLiteralsPlugin` ou `memberAccessPlugin` si vos formules en ont besoin. Les auteurs de plugins importent le contrat `SmartCalPlugin` depuis `smartcal/plugin`. Consultez le [catalogue des plugins intégrés](https://nxhermane.github.io/smartcal/guide/built-in-plugins), la [documentation de l’architecture des plugins](https://nxhermane.github.io/smartcal/internals/plugins-architecture) et l’API [`usePlugin()`](https://nxhermane.github.io/smartcal/api/use-plugin).
 
 ## Fonctions
 

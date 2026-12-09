@@ -8,7 +8,7 @@ import type {
   MemberExpressionNode,
   UnaryNode,
 } from '../../src/ast/nodes';
-import { ParseError } from '../../src/errors/index';
+import { ParseError } from '../../src/errors/errors';
 import { parse } from '../helpers/parser';
 
 /** Assert that the root is a BinaryNode with the given operator. */

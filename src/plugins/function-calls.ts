@@ -1,6 +1,6 @@
 import type { ASTNodeDefinition } from '../ast/ast-extensions';
 import type { ASTNode } from '../ast/nodes';
-import { JITError, ParseError, VMError } from '../errors/index';
+import { JITError, ParseError, VMError } from '../errors/errors';
 import type { SmartCalPlugin } from '../plugin/types';
 import { TokenKind } from '../scanner/token';
 import type { EvaluationResult } from '../types';

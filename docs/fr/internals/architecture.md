@@ -38,7 +38,7 @@ Le scanner gère les espaces, le parcours de la source, EOF, les handlers enregi
 
 ## Exécution et types de résultat
 
-Le mode JIT génère du code source JavaScript et construit une fonction avec `new Function`. Le mode VM parcourt les handlers des nœuds sans génération de code dynamique. Les deux modes retournent une `EvaluationResult` : nombre, chaîne ou tableau imbriqué.
+Le mode JIT génère du code source JavaScript et construit une fonction avec `new Function`. Le mode VM parcourt les handlers des nœuds sans génération de code dynamique. Les deux modes retournent une `EvaluationResult` : nombre, chaîne, tableau imbriqué ou objet simple récursif.
 
 `auto` choisit le JIT si la vérification d’exécution autorise `new Function`; sinon, il sélectionne la VM. Les erreurs de génération JIT sont exposées comme `JITError`; le mode automatique ne garantit pas de fallback après une erreur de compilation.
 

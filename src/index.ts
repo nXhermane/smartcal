@@ -1,66 +1,30 @@
 import { globalEngine } from './global-engine';
-import type { SmartCalPlugin } from './plugin/types';
+import type { SmartCalPlugin } from './plugin';
 
 export { compile } from './api/compile';
 export { extractVariables } from './api/extract-variables';
 export { isValidExpression } from './api/is-valid-expression';
 export { default, type SmartCalOptions } from './api/smartcal';
 
-export type { ASTNodeDefinition } from './ast/ast-extensions';
-export type {
-  ArrayLiteralNode,
-  ASTNode,
-  BinaryNode,
-  BuiltinASTNode,
-  ConditionalNode,
-  CustomASTNode,
-  FunctionCallNode,
-  IdentifierNode,
-  LiteralNode,
-  MemberExpressionNode,
-  UnaryNode,
-} from './ast/nodes';
-export {
-  extractRequiredVariables,
-  isArrayLiteral,
-  isBinary,
-  isConditional,
-  isFunctionCall,
-  isIdentifier,
-  isLiteral,
-  isMemberExpression,
-  isUnary,
-} from './ast/nodes';
-export { createExecutor } from './compiler/execution-strategy';
-export type { CompiledFn } from './compiler/jit-compiler';
-export { isJITAvailable, JITCompiler } from './compiler/jit-compiler';
-export type { JITNodeContext } from './compiler/jit-extensions';
-export type { VMNodeContext } from './compiler/vm-extensions';
-export { VMInterpreter } from './compiler/vm-interpreter';
-export type { EngineOptions, EvalOptions } from './engine';
+export type { CompileOptions, EngineOptions, EvalOptions } from './engine';
 export { SmartCalEngine } from './engine';
+export type { SmartCalErrorCode } from './errors/errors';
 export {
   ASTTraversalError,
-  FormulaInterpreterError,
+  EmptyExpressionError,
   FormulaResolutionError,
-  FormulaVariableNotFoundError,
-  IncorrectSyntaxError,
-  InvalidFormulaError,
   InvalidRuntimeHelperError,
   JITError,
   ParseError,
   PluginError,
   PluginRegistrationError,
   ScanError,
+  SmartCalError,
+  UnsupportedValueError,
   VariableNotFoundError,
   VMError,
-} from './errors/index';
+} from './errors/errors';
 export { globalEngine } from './global-engine';
-export { Parser, parse } from './parser/parser';
-export type { ParseExprFn, ParserContext } from './parser/parser-extensions';
-export { getInfixBP, INFIX_BP } from './parser/precedence';
-export type { PluginContext } from './plugin/plugin-context';
-export type { SmartCalPlugin } from './plugin/types';
 export { arrayLiteralsPlugin } from './plugins/array-literals';
 export { conditionalsPlugin } from './plugins/conditionals';
 export { coreFunctionsPlugin } from './plugins/core-functions';
@@ -71,16 +35,12 @@ export { groupingPlugin } from './plugins/grouping';
 export { identifiersPlugin } from './plugins/identifiers';
 export { literalsPlugin } from './plugins/literals';
 export { memberAccessPlugin } from './plugins/member-access';
-export type { FunctionLookup, MathFn } from './registry/function-registry';
 export { FunctionRegistry } from './registry/function-registry';
-export { Scanner } from './scanner/scanner';
-export type { TokenHandlerOptions } from './scanner/scanner-extensions';
-export type { Token, TokenKindId } from './scanner/token';
-export { TokenKind } from './scanner/token';
 export type {
   CompiledExpression,
   ConditionResultType,
   DataType,
+  DataValue,
   EvaluationResult,
   ExecMode,
 } from './types';

@@ -1,5 +1,5 @@
 import type { ASTNode, BinaryNode } from '../ast/nodes';
-import { VMError } from '../errors/index';
+import { VMError } from '../errors/errors';
 import type { InstanceFunctionRegistry } from '../registry/instance-registry';
 import { EvaluationResult, ExecutorOptions } from '../types';
 import type { VMExtensions, VMNodeContext } from './vm-extensions';

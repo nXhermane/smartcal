@@ -1,5 +1,5 @@
 import type { ASTNodeDefinition } from '../ast/ast-extensions';
-import { ScanError } from '../errors/index';
+import { ScanError } from '../errors/errors';
 import type { SmartCalPlugin } from '../plugin/types';
 import { TokenKind } from '../scanner/token';
 

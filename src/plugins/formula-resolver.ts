@@ -1,4 +1,4 @@
-import { FormulaResolutionError } from '../errors/index';
+import { FormulaResolutionError } from '../errors/errors';
 import type { SmartCalPlugin } from '../plugin/types';
 import type { CompiledExpression, DataType, EvaluationResult } from '../types';
 

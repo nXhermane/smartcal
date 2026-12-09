@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as SmartCalAPI from '../src/index';
 import SmartCal, {
   compile,
+  EmptyExpressionError,
   extractVariables,
   FunctionRegistry,
   isValidExpression,
@@ -34,6 +36,14 @@ describe('v1 backward compatibility', () => {
 
   it('strict mode throws VariableNotFoundError', () => {
     expect(() => SmartCal('x + 1', {}, { strict: true })).toThrow(VariableNotFoundError);
+  });
+
+  it('replaces deprecated error wrappers with typed SmartCal errors', () => {
+    expect(() => SmartCal('')).toThrow(EmptyExpressionError);
+    expect(SmartCalAPI).not.toHaveProperty('IncorrectSyntaxError');
+    expect(SmartCalAPI).not.toHaveProperty('InvalidFormulaError');
+    expect(SmartCalAPI).not.toHaveProperty('FormulaInterpreterError');
+    expect(SmartCalAPI).not.toHaveProperty('FormulaVariableNotFoundError');
   });
 
   it('extractVariables and isValidExpression are unchanged', () => {

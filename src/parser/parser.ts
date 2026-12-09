@@ -1,5 +1,5 @@
 import type { ASTNode } from '../ast/nodes';
-import { ParseError, ScanError } from '../errors/index';
+import { ParseError, ScanError } from '../errors/errors';
 import { Scanner } from '../scanner/scanner';
 import type { ScannerExtensions } from '../scanner/scanner-extensions';
 import { EOF_TOKEN, type Token, TokenKind, type TokenKindId } from '../scanner/token';

@@ -77,6 +77,11 @@ console.log(SmartCal('[1, 2, 3]')); // [1, 2, 3]
 
 // Unicode support
 console.log(SmartCal('café + quantité', { café: 2.5, quantité: 4 })); // 6.5
+
+// Recursive object input and member access
+console.log(SmartCal('customer.address.city', {
+  customer: { address: { city: 'Lyon' } },
+})); // 'Lyon'
 ```
 
 ### Compile once, evaluate repeatedly
@@ -104,7 +109,7 @@ const auto = compile('price * quantity', { mode: 'auto' }); // Default: selects 
 
 ## Plugins
 
-The legacy `SmartCal()`, `compile()`, and related global APIs use `globalEngine`, which explicitly composes the standard language plugins. A new `SmartCalEngine` starts empty; install only the syntax and semantics that the instance should support:
+The global `SmartCal()`, `compile()`, and related APIs use `globalEngine`, which explicitly composes the standard language plugins. A new `SmartCalEngine` starts empty; install only the syntax and semantics that the instance should support:
 
 ```typescript
 import {
@@ -122,12 +127,12 @@ const engine = new SmartCalEngine()
 engine.evaluate('price * 2', { price: 12 }); // 24
 ```
 
-Plugins can contribute tokens, Pratt rules, AST traversal, VM evaluation, and JIT generation through `ctx.ast.addNodeDefinition(...)`. Add `groupingPlugin`, `functionCallsPlugin`, `coreFunctionsPlugin`, `arrayLiteralsPlugin`, or `memberAccessPlugin` when your expressions need those features. See the [built-in plugin catalog](https://nxhermane.github.io/smartcal/guide/built-in-plugins) and [plugin architecture guide](./docs/internals/plugins-architecture.md).
+Plugins can contribute tokens, Pratt rules, AST traversal, VM evaluation, and JIT generation through `ctx.ast.addNodeDefinition(...)`. Plugin authors import the supported `SmartCalPlugin` contract from `smartcal/plugin`. Add `groupingPlugin`, `functionCallsPlugin`, `coreFunctionsPlugin`, `arrayLiteralsPlugin`, or `memberAccessPlugin` when your expressions need those features. See the [built-in plugin catalog](https://nxhermane.github.io/smartcal/guide/built-in-plugins), the [plugin architecture guide](./docs/internals/plugins-architecture.md), and the [`usePlugin()` API](https://nxhermane.github.io/smartcal/api/use-plugin) for global installation.
 
 ### Strict Mode
 
-By default, a variable absent from `data` silently evaluates to `0`.  
-Enable **strict mode** to throw a `VariableNotFoundError` instead:
+By default, a variable or member absent from `data` silently evaluates to `0`.
+Enable **strict mode** to throw a `VariableNotFoundError` instead. A present member with a value outside the supported recursive types throws `UnsupportedValueError` in either mode:
 
 ```typescript
 import SmartCal, { compile, VariableNotFoundError } from 'smartcal';

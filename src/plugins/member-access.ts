@@ -1,44 +1,70 @@
 import type { ASTNodeDefinition } from '../ast/ast-extensions';
 import type { ASTNode } from '../ast/nodes';
-import { ParseError, VariableNotFoundError } from '../errors/index';
+import { ParseError, UnsupportedValueError, VariableNotFoundError } from '../errors/errors';
 import type { SmartCalPlugin } from '../plugin/types';
 import { TokenKind } from '../scanner/token';
+import type { EvaluationResult, ExecutorOptions } from '../types';
+import { isEvaluationResult } from '../types/value';
+
+function getMemberValue(
+  object: unknown,
+  property: unknown,
+  missingName: string,
+  options: ExecutorOptions,
+): EvaluationResult {
+  if (!isEvaluationResult(object)) {
+    if (options.strict) throw new VariableNotFoundError(missingName);
+    return 0;
+  }
+
+  const target = Object(object);
+  const key = property as PropertyKey;
+  if (!Object.hasOwn(target, key)) {
+    if (options.strict) throw new VariableNotFoundError(missingName);
+    return 0;
+  }
+
+  const value = Reflect.get(target, key);
+  if (value === undefined) {
+    if (options.strict) throw new VariableNotFoundError(missingName);
+    return 0;
+  }
+  if (!isEvaluationResult(value)) {
+    const valueType = value === null ? 'null' : typeof value;
+    throw new UnsupportedValueError(missingName, valueType);
+  }
+  return value;
+}
 
 const memberExpressionNode: ASTNodeDefinition = {
   type: 'MemberExpression',
   children: node =>
     node.computed ? ([node.object, node.property] as ASTNode[]) : [node.object as ASTNode],
-  generateJIT: (node, compile, options) => {
+  generateJIT: (node, compile) => {
     const obj = compile(node.object);
     const computed = node.computed as boolean;
     const prop = computed
       ? compile(node.property)
       : JSON.stringify((node.property as { name: string }).name);
-    if (options.strict) {
-      const varName = computed ? prop : JSON.stringify((node.property as { name: string }).name);
-      return `(Object.hasOwn(${obj},${prop})?${obj}[${prop}]:__onMissing(${varName}))`;
-    }
-    return `(${obj}[${prop}]??0)`;
+    const varName = computed ? prop : JSON.stringify((node.property as { name: string }).name);
+    return `__memberAccess(${obj},${prop},${varName})`;
   },
   evaluateVM: (node, visit, data, options) => {
     const obj = visit(node.object, data);
     const computed = node.computed as boolean;
     const prop = computed ? visit(node.property, data) : (node.property as { name: string }).name;
-    const container = obj as unknown as Record<string | number, unknown>;
-    const value = container[prop as string | number];
-    if (value === undefined) {
-      if (options.strict) throw new VariableNotFoundError(String(prop));
-      return 0;
-    }
-    return typeof value === 'number' || typeof value === 'string' || Array.isArray(value)
-      ? value
-      : 0;
+    return getMemberValue(obj, prop, String(prop), options);
   },
 };
 
 export const memberAccessPlugin: SmartCalPlugin = {
   name: 'smartcal-member-access',
   install(ctx) {
+    ctx.jit.addRuntimeHelper(
+      '__memberAccess',
+      options => (object: unknown, property: unknown, missingName: unknown) =>
+        getMemberValue(object, property, String(missingName), options),
+    );
     ctx.scanner.addSingleCharOp('['.charCodeAt(0), TokenKind.LBracket);
     ctx.scanner.addSingleCharOp(']'.charCodeAt(0), TokenKind.RBracket);
     ctx.scanner.addSingleCharOp('.'.charCodeAt(0), TokenKind.Dot);

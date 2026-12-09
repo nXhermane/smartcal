@@ -1,5 +1,5 @@
 import type { ASTNode } from '../ast/nodes';
-import { JITError, VariableNotFoundError } from '../errors/index';
+import { JITError, VariableNotFoundError } from '../errors/errors';
 import type { MathFn } from '../registry/function-registry';
 import type { InstanceFunctionRegistry } from '../registry/instance-registry';
 import { EvaluationResult, ExecutorOptions } from '../types';

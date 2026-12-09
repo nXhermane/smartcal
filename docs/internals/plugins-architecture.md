@@ -12,14 +12,14 @@ Un plugin est un objet stateless satisfaisant l'interface `SmartCalPlugin` :
 
 ```typescript
 export interface SmartCalPlugin {
+  /** Identifiant unique utilisé pour dédupliquer les plugins installés. */
   readonly name: string;
-  readonly version?: string;
   install(ctx: PluginContext): void;
   uninstall?(ctx: PluginContext): void;
 }
 ```
 
-- **`name`** : identifiant unique utilisé par le `PluginRegistry` pour la déduplication lors des appels à `engine.use(plugin)`.
+- **`name`** : identifiant unique utilisé par le `PluginRegistry` pour la déduplication lors des appels à `engine.use(plugin)`. Le registre n’associe pas de version aux plugins.
 - **`install(ctx)`** : méthode appelée une seule fois lors de l'enregistrement. Le moteur injecte une instance de `PluginContext` pour permettre au plugin de déclarer ses contributions.
 
 ---

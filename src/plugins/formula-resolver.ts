@@ -93,7 +93,6 @@ export class FormulaResolver {
 
 export const formulaResolverPlugin: SmartCalPlugin = {
   name: 'smartcal-formula-resolver',
-  version: '2.0.0',
   install(ctx) {
     ctx.hooks.beforeEval((data: DataType) => {
       return FormulaResolver.resolve(data);

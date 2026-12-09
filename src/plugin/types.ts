@@ -5,10 +5,8 @@ import type { PluginContext } from './plugin-context';
  * A plugin is a stateless object registered via install().
  */
 export interface SmartCalPlugin {
-  /** Unique identifier. Used for deduplication. */
+  /** Unique identifier used to deduplicate installed plugins. */
   readonly name: string;
-  /** Optional semver version (e.g. "1.0.0"). */
-  readonly version?: string;
   /**
    * Called EXACTLY ONCE during engine.use(plugin).
    * The plugin uses ctx to register its contributions.

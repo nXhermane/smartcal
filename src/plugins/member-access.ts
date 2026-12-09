@@ -38,7 +38,6 @@ const memberExpressionNode: ASTNodeDefinition = {
 
 export const memberAccessPlugin: SmartCalPlugin = {
   name: 'smartcal-member-access',
-  version: '2.0.0',
   install(ctx) {
     ctx.scanner.addSingleCharOp('['.charCodeAt(0), TokenKind.LBracket);
     ctx.scanner.addSingleCharOp(']'.charCodeAt(0), TokenKind.RBracket);

@@ -26,7 +26,6 @@ const functionCallNode: ASTNodeDefinition = {
 
 export const functionCallsPlugin: SmartCalPlugin = {
   name: 'smartcal-function-calls',
-  version: '2.0.0',
   install(ctx) {
     ctx.scanner.addSingleCharOp('('.charCodeAt(0), TokenKind.LParen);
     ctx.scanner.addSingleCharOp(')'.charCodeAt(0), TokenKind.RParen);

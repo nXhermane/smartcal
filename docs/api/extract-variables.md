@@ -1,40 +1,28 @@
-# API : `extractVariables`
+# API: `extractVariables()`
 
-Extrait tous les noms de variables référencés dans une expression de formule, en excluant les variables sous-formule (`f_*`).
+Parses an expression with the standard global profile and returns the variable names referenced by its AST. The standard identifier plugin excludes names beginning with `f_`, which are conventionally used for compiled sub-formulas.
 
 ## Signature
 
 ```typescript
-function extractVariables(expression: string): string[]
+function extractVariables(expression: string): string[];
 ```
 
-## Paramètres
+The order follows the AST traversal; a variable name is returned once. Plugin-defined nodes can provide their own variable names and child nodes through their AST definition.
 
-- `expression: string` - L'expression de formule à analyser
+## Errors
 
-## Retourne
+Unlike `SmartCal()` and `compile()`, this helper does not wrap parser errors:
 
-- `string[]` - Tableau des noms de variables référencés dans l'expression
+- `ScanError` for an unrecognized character or unterminated string.
+- `ParseError` for invalid syntax.
 
-## Exceptions
-
-- `ScanError` - Pour les caractères non reconnus ou les chaînes non terminées
-- `ParseError` - Pour la syntaxe invalide
-
-## Exemples
+## Example
 
 ```typescript
 import { extractVariables } from 'smartcal';
 
-// Variables simples
-extractVariables('price + tax');
-// -> ['price', 'tax']
-
-// Exclut les variables f_*
-extractVariables('f_total + price');
-// -> ['price']
-
-// Expressions imbriquées
-extractVariables('(price * 2) + tax');
-// -> ['price', 'tax']
+extractVariables('price + tax'); // ['price', 'tax']
+extractVariables('f_total + price'); // ['price']
+extractVariables('(price * 2) + tax'); // ['price', 'tax']
 ```

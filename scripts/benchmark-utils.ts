@@ -28,6 +28,43 @@ export interface BenchmarkComparison {
   changePercent: number;
 }
 
+export function isBenchmarkEnvironment(value: unknown): value is BenchmarkEnvironment {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.runtime === 'string' &&
+    typeof value.platform === 'string' &&
+    typeof value.osRelease === 'string' &&
+    typeof value.architecture === 'string' &&
+    typeof value.cpuModel === 'string' &&
+    typeof value.logicalCores === 'number' &&
+    typeof value.vitestVersion === 'string'
+  );
+}
+
+export function formatBenchmarkEnvironmentMarkdown(environment: BenchmarkEnvironment): string {
+  const rows: Array<[string, string]> = [
+    ['Runtime', environment.runtime],
+    ['Operating system', environment.platform],
+    ['OS release', environment.osRelease],
+    ['Architecture', environment.architecture],
+    ['CPU', environment.cpuModel],
+    ['Logical cores', String(environment.logicalCores)],
+    ['Vitest', environment.vitestVersion],
+  ];
+
+  return [
+    '## Measurement environment',
+    '',
+    '| Property | Value |',
+    '| :--- | :--- |',
+    ...rows.map(([property, value]) => `| ${property} | ${escapeMarkdownCell(value)} |`),
+  ].join('\n');
+}
+
+function escapeMarkdownCell(value: string): string {
+  return value.replaceAll('|', '\\|').replaceAll('\n', ' ');
+}
+
 export class BenchmarkComparisonError extends Error {
   constructor(message: string) {
     super(message);

@@ -1,37 +1,34 @@
 # Introduction
 
-**SmartCal** est une bibliothèque TypeScript/JavaScript moderne conçue pour l'évaluation dynamique, sécurisée et ultra haute performance d'expressions mathématiques et logiques.
+SmartCal is a TypeScript expression engine for evaluating formula strings. The public `SmartCal()` and `compile()` APIs use a standard language profile; custom `SmartCalEngine` instances start empty and gain syntax and behavior only through installed plugins.
 
-## Pourquoi SmartCal ?
-
-La plupart des évaluateurs d'expressions mathématiques en JavaScript souffrent de plusieurs problèmes critiques :
-1. **Utilisation dangereuse de `eval()`** : Failles d'injection de code et interdiction dans les environnements stricts (CSP, Cloudflare Workers).
-2. **Pipelines de parsing inefficaces** : Algorithmes *Shunting-Yard* mal adaptés aux opérateurs ternaires complexes, conversions intermédiaires lentes (regex globales, `split(" ")`, tableaux de tokens réalloués à chaque calcul).
-3. **Absence de vraie compilation** : Ré-analyse complète de la chaîne de texte à chaque exécution.
-
-**SmartCal v1.1** résout définitivement ces problèmes grâce à une architecture de compilateur de pointe :
+## The evaluation pipeline
 
 ```mermaid
 flowchart LR
-    A["Expression String\n'a + b * 2'"] --> B["Scanner\n(Zero Allocation)"]
-    B --> C["Tokens\n(Stream)"]
-    C --> D["Pratt Parser\n(Binding Power)"]
-    D --> E["AST Typé\n(Abstract Syntax Tree)"]
-    E --> F["JIT Compiler\n(new Function / V8)"]
-    E --> G["Fast VM\n(Interpréteur CSP-Safe)"]
-    F --> H["Résultat\n(~2.5M+ ops/s)"]
-    G --> H
+    S["Formula source"] --> T["Plugin-provided tokenizers"]
+    T --> P["Generic Pratt parser"]
+    P --> A["Extensible AST"]
+    A --> J["JIT: generated JavaScript"]
+    A --> V["VM: no dynamic code generation"]
+    J --> R["Number, string, or array result"]
+    V --> R
 ```
 
----
+`compile()` scans and parses once, then returns an evaluator that can be reused with different data. `SmartCal()` is convenient for one-off evaluations because it performs the full pipeline on each call.
 
-## Fonctionnalités Principales
+## Choose an execution mode
 
-- **Opérations Arithmétiques & Logiques Complètes** : `+`, `-`, `*`, `/`, `%`, `^` (associatif à droite), `>`, `<`, `>=`, `<=`, `==`, `!=`, `&&`, `||`, `? :`.
-- **Compilateur JIT** : Génération de code JavaScript natif optimisé pour V8 / JavaScriptCore / SpiderMonkey.
-- **Interpréteur Fast VM (CSP-Safe)** : Mode de secours automatique ou forcé sans aucune génération dynamique de code.
-- **Arbres de Décision & Ternaires Imbriqués** : Support sans limite de profondeur (`a ? b : c ? d : e`).
-- **Graphes de Dépendances `f_*`** : Résolution automatique des sous-formules avec tri topologique mémoïsé et détection de cycle.
-- **Support des Chaînes avec Espaces & Unicode** : Variables en caractères non-ASCII (ex: `café`, `résultat`, `بيانات`) et littéraux chaînes (`"John Doe"`).
-- **Extensibilité** : Registre extensible de fonctions mathématiques (`sin`, `cos`, `sqrt`, `round`, etc.).
-- **Rétrocompatibilité Totale** : Compatible avec l'API existante v1.0.14.
+- `auto` (default) checks whether `new Function` is available and selects JIT or VM.
+- `jit` creates a JavaScript function with `new Function`; a browser Content Security Policy may require `unsafe-eval`.
+- `vm` evaluates without dynamic code generation and is intended for runtimes that prohibit it.
+
+The VM is not a sandbox for custom functions or plugin code. Only use callbacks you trust, regardless of the execution mode.
+
+## Standard language and custom engines
+
+The global APIs install plugins for numbers and strings, identifiers, grouping, operators, conditionals, function calls, standard math functions, arrays, member access, and formula resolution. See [Built-in plugins](/guide/built-in-plugins) for a feature-by-feature catalog and [Syntax and operators](/guide/syntax-and-operators) for the supported expression language.
+
+`new SmartCalEngine()` installs none of these. This lets applications compose a smaller language or add custom syntax without hidden defaults. See the [plugin architecture](/internals/plugins-architecture) for the extension contract.
+
+The package has no production dependencies and publishes ESM and CommonJS entry points. Evaluation results include numbers, strings, and nested arrays.

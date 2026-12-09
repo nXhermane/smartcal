@@ -1,69 +1,70 @@
-# Fonctions Mathématiques & Extensibilité
+# Functions and extensions
 
-SmartCal inclut un ensemble complet de fonctions mathématiques intégrées et fournit une API d'extension via `FunctionRegistry`.
+Function-call syntax and function implementations are separate plugins. The global API installs both `functionCallsPlugin` and `coreFunctionsPlugin`; a new `SmartCalEngine` installs neither unless you add them.
 
-## Fonctions Intégrées (Built-ins)
+## Standard math functions
 
-Les fonctions mathématiques standard suivantes sont disponibles par défaut dans toutes les expressions :
+`coreFunctionsPlugin` registers these functions in the standard profile:
 
-| Fonction | Description | Exemple |
-| :--- | :--- | :--- |
-| `abs(x)` | Valeur absolue | `abs(-15)` $\rightarrow$ `15` |
-| `sqrt(x)` | Racine carrée | `sqrt(16)` $\rightarrow$ `4` |
-| `round(x)` | Arrondi à l'entier le plus proche | `round(3.6)` $\rightarrow$ `4` |
-| `floor(x)` | Arrondi à l'entier inférieur | `floor(3.9)` $\rightarrow$ `3` |
-| `ceil(x)` | Arrondi à l'entier supérieur | `ceil(3.1)` $\rightarrow$ `4` |
-| `min(a, b, ...)` | Minimum d'une liste de nombres | `min(10, 5, 20)` $\rightarrow$ `5` |
-| `max(a, b, ...)` | Maximum d'une liste de nombres | `max(10, 5, 20)` $\rightarrow$ `20` |
-| `sin(x)` | Sinus (en radians) | `sin(0)` $\rightarrow$ `0` |
-| `cos(x)` | Cosinus (en radians) | `cos(0)` $\rightarrow$ `1` |
-| `tan(x)` | Tangente (en radians) | `tan(0)` $\rightarrow$ `0` |
-| `log(x)` | Logarithme népérien (base $e$) | `log(1)` $\rightarrow$ `0` |
-| `exp(x)` | Exponentielle ($e^x$) | `exp(1)` $\rightarrow$ `2.718...` |
-
-### Exemple dans une formule :
+`abs`, `min`, `max`, `round`, `floor`, `ceil`, `sqrt`, `sin`, `cos`, `tan`, `log`, `pow`, `log2`, `log10`, `sign`, `trunc`, `exp`, `hypot`.
 
 ```typescript
 import SmartCal from 'smartcal';
 
-const hypotenuse = SmartCal('sqrt(a ^ 2 + b ^ 2)', { a: 3, b: 4 });
-console.log(hypotenuse); // 5
+SmartCal('sqrt(a ^ 2 + b ^ 2)', { a: 3, b: 4 }); // 5
 ```
 
----
+## Register a global custom function
 
-## Enregistrement de Fonctions Personnalisées (`FunctionRegistry`)
-
-Vous pouvez étendre SmartCal en enregistrant vos propres fonctions métier personnalisées :
+`FunctionRegistry` is the compatibility facade for functions used by the global APIs. Its static `get()`, `has()`, and `list()` methods inspect custom registrations only; standard functions are installed on `globalEngine` by `coreFunctionsPlugin`.
 
 ```typescript
-import { FunctionRegistry, compile } from 'smartcal';
+import { compile, FunctionRegistry } from 'smartcal';
 
-// 1. Enregistrer une fonction personnalisée
-FunctionRegistry.register('clamp', (val, min, max) => {
-  return Math.min(Math.max(val, min), max);
-});
+FunctionRegistry.register('clamp', (value, min, max) =>
+  Math.min(Math.max(value as number, min as number), max as number),
+);
 
-// 2. Utiliser la fonction dans n'importe quelle expression
 const clampSpeed = compile('clamp(speed, 0, 130)');
+clampSpeed.evaluate({ speed: 150 }); // 130
 
-console.log(clampSpeed.evaluate({ speed: 150 })); // 130
-console.log(clampSpeed.evaluate({ speed: -10 })); // 0
-console.log(clampSpeed.evaluate({ speed: 90 }));  // 90
+FunctionRegistry.has('clamp'); // true
+FunctionRegistry.get('clamp');
+FunctionRegistry.list(); // custom function names
+FunctionRegistry.unregister('clamp');
 ```
 
-### Méthodes Utilitaires de `FunctionRegistry`
+The registry has no `listAll()` or `clearCustom()` method. Registering a function makes it available to subsequent calls through the global engine; it does not add that function to isolated `SmartCalEngine` instances.
+
+## Register a function on a custom engine
+
+For an isolated engine, register the function from a plugin and install function-call syntax as well:
 
 ```typescript
-// Vérifier si une fonction est disponible
-FunctionRegistry.has('clamp'); // true
+import {
+  SmartCalEngine,
+  functionCallsPlugin,
+  identifiersPlugin,
+  literalsPlugin,
+} from 'smartcal';
+import type { SmartCalPlugin } from 'smartcal';
 
-// Obtenir la fonction sous-jacente
-const fn = FunctionRegistry.get('clamp');
+const domainFunctions: SmartCalPlugin = {
+  name: 'domain-functions',
+  install(ctx) {
+    ctx.functions.register('clamp', (value, min, max) =>
+      Math.min(Math.max(value as number, min as number), max as number),
+    );
+  },
+};
 
-// Supprimer une fonction personnalisée
-FunctionRegistry.unregister('clamp');
+const engine = new SmartCalEngine()
+  .use(literalsPlugin)
+  .use(identifiersPlugin)
+  .use(functionCallsPlugin)
+  .use(domainFunctions);
 
-// Réinitialiser toutes les fonctions personnalisées
-FunctionRegistry.clearCustom();
+engine.evaluate('clamp(speed, 0, 130)', { speed: 150 }); // 130
 ```
+
+For a complete list of standard plugins and their responsibilities, see [built-in plugins](/guide/built-in-plugins).

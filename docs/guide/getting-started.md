@@ -1,8 +1,8 @@
-# Prise en main rapide
+# Getting Started
 
 ## Installation
 
-Installez SmartCal via votre gestionnaire de paquets favori :
+Install SmartCal via your favorite package manager:
 
 ::: code-group
 ```bash [bun]
@@ -24,9 +24,9 @@ yarn add smartcal
 
 ---
 
-## Importation
+## Import
 
-SmartCal fournit un support universel (ESM et CommonJS) avec des déclarations TypeScript complètes intégrées :
+SmartCal provides universal support (ESM and CommonJS) with built-in full TypeScript declarations:
 
 ::: code-group
 ```typescript [ESM / TypeScript]
@@ -40,18 +40,18 @@ const { default: SmartCal, compile, isValidExpression } = require('smartcal');
 
 ---
 
-## Les 3 Modes d'Utilisation
+## Ways to use SmartCal
 
-### 1. Évaluation Directe (`SmartCal`)
-Idéal pour un calcul ponctuel où l'expression n'est évaluée qu'une seule fois.
+### 1. Direct Evaluation (`SmartCal`)
+Ideal for one-off calculations where the expression is evaluated only once.
 
 ```typescript
 import SmartCal from 'smartcal';
 
-// Expression arithmétique simple
+// Simple arithmetic expression
 const total = SmartCal('10 + 20 * 2'); // 50
 
-// Expression avec variables
+// Expression with variables
 const score = SmartCal('basePoints + bonus * multiplier', {
   basePoints: 100,
   bonus: 25,
@@ -61,24 +61,26 @@ const score = SmartCal('basePoints + bonus * multiplier', {
 
 ---
 
-### 2. Évaluation Précompilée Haute Performance (`compile`)
-Lorsque la même formule doit être réévaluée des milliers ou des millions de fois (ex: boucles de données, tableaux financiers, graphiques, serveurs), utilisez `compile()` :
+### 2. Reusable Evaluation (`compile`)
+When the same formula is evaluated repeatedly with different data, use `compile()` to scan and parse it once:
 
 ```typescript
 import { compile } from 'smartcal';
 
-// Compilation unique (Parse l'AST une seule fois + compile en fonction native JIT)
+// Parse the expression once and prepare the selected executor
 const formula = compile('price * (1 - discount) + shipping');
 
-// Exécutions ultra-rapides (~2.5M+ ops/s)
+// Reuse the compiled expression with different data
 const order1 = formula.evaluate({ price: 100, discount: 0.1, shipping: 5 }); // 95
 const order2 = formula.evaluate({ price: 200, discount: 0.2, shipping: 0 }); // 160
 ```
 
+`compile()` defaults to `mode: 'auto'`. Use `mode: 'vm'` when dynamic code generation is prohibited; see [execution modes](/internals/jit-and-vm).
+
 ---
 
-### 3. Validation de Formule sans Erreur (`isValidExpression`)
-Idéal pour vérifier la validité de la syntaxe saisie par un utilisateur dans un formulaire (sans lancer d'exception).
+### 3. Formula Validation without Errors (`isValidExpression`)
+Ideal for checking the validity of user-entered syntax in a form (without throwing exceptions).
 
 ```typescript
 import { isValidExpression } from 'smartcal';

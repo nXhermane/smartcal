@@ -56,13 +56,18 @@ console.log('round(3.7) =', SmartCal('round(3.7)'));
 console.log('min(10, 5) =', SmartCal('min(10, 5)'));
 console.log('hypot =', SmartCal('sqrt(a ^ 2 + b ^ 2)', { a: 3, b: 4 }));
 
-console.log('\n=== Boolean Values ===');
-const f_baseTotal = compile('items * unitPrice');
-const f_discount = compile('isPremium ? 0.15 : (f_baseTotal > 100 ? 0.1 : 0)');
-const f_shipping = compile('f_baseTotal > 200 ? 0 : 10');
-const f_grandTotal = compile('f_baseTotal * (1 - f_discount) + f_shipping');
+console.log('\n=== Named Sub-Formula Keys ===');
+const baseTotal = compile('items * unitPrice');
+const f_discount = compile('isPremium ? 0.15 : (baseTotal > 100 ? 0.1 : 0)');
+const f_shipping = compile('baseTotal > 200 ? 0 : 10');
+const f_grandTotal = compile('baseTotal * (1 - f_discount) + f_shipping');
 console.log('Grand total:', f_grandTotal.evaluate({
-  items: 3, unitPrice: 40, isPremium: ConditionResult.True, f_baseTotal, f_discount, f_shipping,
+  items: 3,
+  unitPrice: 40,
+  isPremium: ConditionResult.True,
+  baseTotal,
+  f_discount,
+  f_shipping,
 }));
 
 console.log('\n=== Done ===');

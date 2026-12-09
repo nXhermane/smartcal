@@ -8,14 +8,14 @@
     </linearGradient>
 
     <linearGradient id="sc-main" x1="5%" y1="0%" x2="95%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="55%" stop-color="#6366f1"/>
-      <stop offset="100%" stop-color="#a855f7"/>
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="55%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#34d399"/>
     </linearGradient>
 
     <linearGradient id="sc-accent" x1="10%" y1="0%" x2="90%" y2="100%">
-      <stop offset="0%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#f97316"/>
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="100%" stop-color="#22c55e"/>
     </linearGradient>
 
     <linearGradient id="sc-sheen" x1="0%" y1="0%" x2="0%" y2="100%">

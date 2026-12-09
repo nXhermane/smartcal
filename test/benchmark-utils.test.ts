@@ -4,6 +4,7 @@ import {
   BenchmarkComparisonError,
   compareBenchmarkCaptures,
   extractBenchmarkRates,
+  formatBenchmarkEnvironmentMarkdown,
   median,
 } from '../scripts/benchmark-utils';
 
@@ -33,6 +34,16 @@ function capture(label: string, runs: [number, number][]): BenchmarkCapture {
 }
 
 describe('benchmark comparison utilities', () => {
+  it('renders the environment metadata with generated benchmark results', () => {
+    const markdown = formatBenchmarkEnvironmentMarkdown(environment);
+
+    expect(markdown).toContain('| Operating system | linux |');
+    expect(markdown).toContain('| OS release | 6.1.0 |');
+    expect(markdown).toContain('| CPU | Example CPU |');
+    expect(markdown).toContain('| Logical cores | 8 |');
+    expect(markdown).toContain('| Vitest | 4.1.11 |');
+  });
+
   it('calculates medians for odd and even sample counts', () => {
     expect(median([9, 1, 5])).toBe(5);
     expect(median([8, 2, 4, 6])).toBe(5);

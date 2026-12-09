@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "type": "module",
   "packageManager": "bun",
-  "description": "Ultra-high-performance mathematical expression engine with JIT compilation (~2.5M+ ops/s), CSP-safe VM mode, Pratt parser, and zero dependencies. Evaluate dynamic formulas safely without eval().",
+  "description": "Extensible TypeScript expression engine with reusable formula compilation, JIT and CSP-compatible VM execution, and no runtime dependencies.",
   "main": "./dist/index.cjs",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -16,7 +16,8 @@
   "files": [
     "./dist",
     "./LICENCE",
-    "./README.md"
+    "./README.md",
+    "./README.fr.md"
   ],
   "repository": {
     "type": "git",
@@ -29,7 +30,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "bench": "vitest bench",
-    "bench:save": "vitest bench --outputJson=bench/results/current.json && bun run bench:docs",
+    "bench:save": "bun run scripts/benchmark.ts save-current && bun run bench:docs",
     "bench:docs": "bun run scripts/generate-bench-docs.ts",
     "bench:capture": "bun run scripts/benchmark.ts capture",
     "bench:baseline": "bun run scripts/benchmark.ts capture --label=baseline --output=bench/results/baseline.json",
@@ -49,14 +50,12 @@
     "math-parser",
     "formula-engine",
     "jit-compiler",
-    "csp-safe",
-    "no-eval",
     "mathematical-expressions",
     "pratt-parser",
     "typescript",
     "zero-dependencies",
     "formula-calculator",
-    "safe-eval"
+    "csp-compatible-vm"
   ],
   "author": "nXhermane",
   "license": "MIT",
@@ -68,12 +67,12 @@
     "@vitest/coverage-v8": "^4.1.11",
     "husky": "^9.0.0",
     "lint-staged": "^15.0.0",
-    "mermaid": "^11.17.2",
+    "mermaid": "^12.4.1",
     "tinybench": "^6.1.4",
     "tsup": "^8.5.1",
     "typescript": "^5.8.2",
     "vitepress": "^1.6.4",
-    "vitepress-plugin-mermaid": "^2.0.17",
+    "vitepress-mermaid-viewer": "^0.5.2",
     "vitest": "^4.1.11"
   },
   "lint-staged": {

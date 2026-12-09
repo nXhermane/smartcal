@@ -1,5 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  BenchmarkComparisonError,
+  extractBenchmarkRates,
+  formatBenchmarkEnvironmentMarkdown,
+  isBenchmarkEnvironment,
+} from './benchmark-utils';
 
 interface BenchmarkResult {
   id: string;
@@ -29,6 +35,8 @@ interface BenchmarkFile {
 
 interface BenchmarkOutput {
   files: BenchmarkFile[];
+  benchmarkCapturedAt?: unknown;
+  benchmarkEnvironment?: unknown;
 }
 
 function formatHz(hz: number): string {
@@ -49,7 +57,20 @@ function getShortGroupName(fullName: string): string {
 }
 
 function generateMarkdown(data: BenchmarkOutput): string {
-  const lines: string[] = [];
+  if (
+    typeof data.benchmarkCapturedAt !== 'string' ||
+    !isBenchmarkEnvironment(data.benchmarkEnvironment)
+  ) {
+    throw new BenchmarkComparisonError(
+      'Benchmark environment metadata is missing. Run "bun run bench:save" to record it.',
+    );
+  }
+
+  const lines = [
+    formatBenchmarkEnvironmentMarkdown(data.benchmarkEnvironment),
+    '',
+    '',
+  ];
 
   for (const file of data.files) {
     for (const group of file.groups) {
@@ -81,12 +102,19 @@ let data: BenchmarkOutput;
 try {
   const raw = readFileSync(jsonPath, 'utf-8');
   data = JSON.parse(raw) as BenchmarkOutput;
+  extractBenchmarkRates(data);
 } catch {
   console.error('Could not read bench/results/current.json. Run "bun run bench:save" first.');
   process.exit(1);
 }
 
-const markdown = generateMarkdown(data);
+let markdown: string;
+try {
+  markdown = generateMarkdown(data);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'Could not generate benchmark documentation.');
+  process.exit(1);
+}
 
 const outputPath = join(projectRoot, 'docs', 'internals', 'benchmarks.generated.md');
 writeFileSync(outputPath, markdown, 'utf-8');

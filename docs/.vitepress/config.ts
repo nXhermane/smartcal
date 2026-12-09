@@ -1,23 +1,46 @@
-import { withMermaid } from 'vitepress-plugin-mermaid';
+import { withMermaid } from 'vitepress-mermaid-viewer';
 import { version } from './../../package.json';
 
 const currentVersion = version;
+const repositoryUrl = 'https://github.com/nXhermane/smartcal';
 
 export default withMermaid({
   title: 'SmartCal',
-  description: "Moteur d'évaluation d'expressions mathématiques et logiques ultra-rapide pour TypeScript / JavaScript",
-  lang: 'fr-FR',
+  description:
+    'A TypeScript expression engine with reusable compilation, JIT and CSP-compatible VM execution, and an extensible plugin system.',
+  lang: 'en-US',
   base: '/smartcal/',
   cleanUrls: true,
   lastUpdated: true,
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/smartcal-favicon.svg' }],
-    ['meta', { name: 'theme-color', content: '#6366f1' }],
-    ['meta', { name: 'description', content: 'Ultra-high-performance mathematical expression engine with JIT compilation (~2.5M+ ops/s), CSP-safe VM mode, Pratt parser, and zero dependencies.' }],
-    ['meta', { name: 'keywords', content: 'expression engine, math parser, formula evaluator, JIT compiler, CSP-safe, TypeScript, zero dependencies, Pratt parser, no-eval' }],
-    ['meta', { property: 'og:title', content: 'SmartCal — Ultra-High Performance Expression Engine' }],
-    ['meta', { property: 'og:description', content: 'Evaluate mathematical expressions at ~2.5M+ ops/s. JIT compilation + CSP-safe VM. Zero dependencies.' }],
+    ['meta', { name: 'theme-color', content: '#0e7490' }],
+    [
+      'meta',
+      {
+        name: 'description',
+        content:
+          'Evaluate formula strings with SmartCal’s JIT compiler or CSP-compatible VM. Start with the standard language profile or compose a custom engine from plugins.',
+      },
+    ],
+    [
+      'meta',
+      {
+        name: 'keywords',
+        content:
+          'expression engine, formula evaluator, TypeScript, JavaScript, JIT compiler, CSP-compatible VM, Pratt parser, plugins',
+      },
+    ],
+    ['meta', { property: 'og:title', content: 'SmartCal — TypeScript Expression Engine' }],
+    [
+      'meta',
+      {
+        property: 'og:description',
+        content:
+          'Evaluate and compile formula strings with an explicit standard plugin profile, JIT execution, or a CSP-compatible VM.',
+      },
+    ],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
@@ -26,172 +49,138 @@ export default withMermaid({
     logo: {
       light: '/smartcal-logo-light.svg',
       dark: '/smartcal-logo-dark.svg',
-      alt: 'SmartCal Logo',
+      alt: 'SmartCal',
     },
     siteTitle: 'SmartCal',
-
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'Référence API', link: '/api/smartcal' },
-      { text: 'Architecture & Théorie', link: '/internals/architecture' },
-      { text: 'Benchmarks', link: '/internals/benchmarks' },
+      { text: 'API reference', link: '/api/smartcal' },
+      { text: 'Internals', link: '/internals/architecture' },
       {
         text: `v${currentVersion}`,
         items: [
-          { text: 'Changelog', link: 'https://github.com/nXhermane/smartcal/blob/master/CHANGELOG.md' },
-          { text: 'Dépôt GitHub', link: 'https://github.com/nXhermane/smartcal' },
-        ],
-      },
-      {
-        text: 'Français',
-        items: [
-          { text: 'Français', link: '/' },
-          { text: 'English', link: '/en/' },
+          { text: 'Changelog', link: `${repositoryUrl}/blob/master/CHANGELOG.md` },
+          { text: 'GitHub repository', link: repositoryUrl },
+          { text: 'npm package', link: 'https://www.npmjs.com/package/smartcal' },
         ],
       },
     ],
-
     sidebar: {
       '/guide/': [
         {
-          text: 'Introduction & Guide',
-          collapsed: false,
+          text: 'Guide',
           items: [
             { text: 'Introduction', link: '/guide/introduction' },
-            { text: 'Prise en main rapide', link: '/guide/getting-started' },
-            { text: 'Syntaxe & Opérateurs', link: '/guide/syntax-and-operators' },
-            { text: 'Sous-Formules & DAG (f_*)', link: '/guide/sub-formulas-and-dag' },
-            { text: 'Fonctions Mathématiques', link: '/guide/custom-functions' },
+            { text: 'Getting started', link: '/guide/getting-started' },
+            { text: 'Syntax and operators', link: '/guide/syntax-and-operators' },
+            { text: 'Built-in plugins', link: '/guide/built-in-plugins' },
+            { text: 'Sub-formulas', link: '/guide/sub-formulas-and-dag' },
+            { text: 'Functions and extensions', link: '/guide/custom-functions' },
           ],
         },
       ],
       '/api/': [
         {
-          text: 'Référence API',
-          collapsed: false,
+          text: 'API reference',
           items: [
             { text: 'SmartCal()', link: '/api/smartcal' },
-            { text: 'compile() & JIT/VM', link: '/api/compile' },
+            { text: 'compile()', link: '/api/compile' },
             { text: 'isValidExpression()', link: '/api/is-valid-expression' },
             { text: 'extractVariables()', link: '/api/extract-variables' },
             { text: 'FunctionRegistry', link: '/api/function-registry' },
-            { text: 'Gestion des Erreurs', link: '/api/errors' },
+            { text: 'Errors', link: '/api/errors' },
           ],
         },
       ],
       '/internals/': [
         {
-          text: 'Architecture & Compilateur',
-          collapsed: false,
+          text: 'Internals',
           items: [
-            { text: 'Architecture du Moteur', link: '/internals/architecture' },
-            { text: 'Scanner & Pratt Parser', link: '/internals/pratt-parser' },
-            { text: 'Compilateur JIT vs Fast VM', link: '/internals/jit-and-vm' },
-            { text: 'Architecture des Plugins', link: '/internals/plugins-architecture' },
-            { text: 'Mesures & Benchmarks', link: '/internals/benchmarks' },
+            { text: 'Engine architecture', link: '/internals/architecture' },
+            { text: 'Scanner and Pratt parser', link: '/internals/pratt-parser' },
+            { text: 'JIT and VM', link: '/internals/jit-and-vm' },
+            { text: 'Plugin architecture', link: '/internals/plugins-architecture' },
+            { text: 'Benchmarks', link: '/internals/benchmarks' },
           ],
         },
       ],
     },
-
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/nXhermane/smartcal' },
-    ],
-
+    socialLinks: [{ icon: 'github', link: repositoryUrl }],
     footer: {
-      message: 'Distribué sous licence MIT.',
-      copyright: `Copyright © 2026-présent nXhermane`,
+      message: 'Released under the MIT License.',
+      copyright: `Copyright © 2026 nXhermane`,
     },
-
-    search: {
-      provider: 'local',
-    },
+    search: { provider: 'local' },
   },
 
   locales: {
-    en: {
+    root: {
       label: 'English',
       lang: 'en-US',
+    },
+    fr: {
+      label: 'Français',
+      lang: 'fr-FR',
       title: 'SmartCal',
-      description: 'Ultra High-Performance Mathematical & Logical Expression Engine for TypeScript / JavaScript',
+      description:
+        'Moteur d’expressions TypeScript avec compilation réutilisable, exécution JIT ou VM compatible CSP, et système de plugins.',
       themeConfig: {
-        siteTitle: 'SmartCal',
-
         nav: [
-          { text: 'Guide', link: '/en/guide/getting-started' },
-          { text: 'API Reference', link: '/en/api/smartcal' },
-          { text: 'Architecture & Theory', link: '/en/internals/architecture' },
-          { text: 'Benchmarks', link: '/en/internals/benchmarks' },
+          { text: 'Guide', link: '/fr/guide/getting-started' },
+          { text: 'Référence API', link: '/fr/api/smartcal' },
+          { text: 'Internes', link: '/fr/internals/architecture' },
           {
-            text:  `v${currentVersion}`,
+            text: `v${currentVersion}`,
             items: [
-              { text: 'Changelog', link: 'https://github.com/nXhermane/smartcal/blob/master/CHANGELOG.md' },
-              { text: 'GitHub Repository', link: 'https://github.com/nXhermane/smartcal' },
-            ],
-          },
-          {
-            text: 'English',
-            items: [
-              { text: 'Français', link: '/' },
-              { text: 'English', link: '/en/' },
+              { text: 'Journal des modifications', link: `${repositoryUrl}/blob/master/CHANGELOG.md` },
+              { text: 'Dépôt GitHub', link: repositoryUrl },
+              { text: 'Paquet npm', link: 'https://www.npmjs.com/package/smartcal' },
             ],
           },
         ],
-
         sidebar: {
-          '/en/guide/': [
+          '/fr/guide/': [
             {
-              text: 'Introduction & Guide',
-              collapsed: false,
+              text: 'Guide',
               items: [
-                { text: 'Introduction', link: '/en/guide/introduction' },
-                { text: 'Getting Started', link: '/en/guide/getting-started' },
-                { text: 'Syntax & Operators', link: '/en/guide/syntax-and-operators' },
-                { text: 'Sub-Formulas & DAG (f_*)', link: '/en/guide/sub-formulas-and-dag' },
-                { text: 'Math Functions', link: '/en/guide/custom-functions' },
+                { text: 'Introduction', link: '/fr/guide/introduction' },
+                { text: 'Prise en main', link: '/fr/guide/getting-started' },
+                { text: 'Syntaxe et opérateurs', link: '/fr/guide/syntax-and-operators' },
+                { text: 'Plugins intégrés', link: '/fr/guide/built-in-plugins' },
+                { text: 'Sous-formules', link: '/fr/guide/sub-formulas-and-dag' },
+                { text: 'Fonctions et extensions', link: '/fr/guide/custom-functions' },
               ],
             },
           ],
-          '/en/api/': [
+          '/fr/api/': [
             {
-              text: 'API Reference',
-              collapsed: false,
+              text: 'Référence API',
               items: [
-                { text: 'SmartCal()', link: '/en/api/smartcal' },
-                { text: 'compile() & JIT/VM', link: '/en/api/compile' },
-                { text: 'isValidExpression()', link: '/en/api/is-valid-expression' },
-            { text: 'extractVariables()', link: '/en/api/extract-variables' },
-                { text: 'FunctionRegistry', link: '/en/api/function-registry' },
-                { text: 'Error Handling', link: '/en/api/errors' },
+                { text: 'SmartCal()', link: '/fr/api/smartcal' },
+                { text: 'compile()', link: '/fr/api/compile' },
+                { text: 'isValidExpression()', link: '/fr/api/is-valid-expression' },
+                { text: 'extractVariables()', link: '/fr/api/extract-variables' },
+                { text: 'FunctionRegistry', link: '/fr/api/function-registry' },
+                { text: 'Erreurs', link: '/fr/api/errors' },
               ],
             },
           ],
-          '/en/internals/': [
+          '/fr/internals/': [
             {
-              text: 'Architecture & Compiler',
-              collapsed: false,
+              text: 'Internes',
               items: [
-                { text: 'Engine Architecture', link: '/en/internals/architecture' },
-                { text: 'Scanner & Pratt Parser', link: '/en/internals/pratt-parser' },
-                { text: 'JIT Compiler vs Fast VM', link: '/en/internals/jit-and-vm' },
-                { text: 'Plugin Architecture', link: '/en/internals/plugins-architecture' },
-                { text: 'Metrics & Benchmarks', link: '/en/internals/benchmarks' },
+                { text: 'Architecture du moteur', link: '/fr/internals/architecture' },
+                { text: 'Scanner et parseur Pratt', link: '/fr/internals/pratt-parser' },
+                { text: 'JIT et VM', link: '/fr/internals/jit-and-vm' },
+                { text: 'Architecture des plugins', link: '/fr/internals/plugins-architecture' },
+                { text: 'Benchmarks', link: '/fr/internals/benchmarks' },
               ],
             },
           ],
         },
-
-        socialLinks: [
-          { icon: 'github', link: 'https://github.com/nXhermane/smartcal' },
-        ],
-
         footer: {
-          message: 'Distributed under MIT License.',
-          copyright: `Copyright © 2026-present nXhermane`,
-        },
-
-        search: {
-          provider: 'local',
+          message: 'Distribué sous licence MIT.',
+          copyright: `Copyright © 2026 nXhermane`,
         },
       },
     },
@@ -200,27 +189,27 @@ export default withMermaid({
   mermaid: {
     theme: 'base',
     themeVariables: {
-      primaryColor: '#eef2ff',
-      primaryTextColor: '#312e81',
-      primaryBorderColor: '#6366f1',
-      lineColor: '#6366f1',
+      primaryColor: '#cffafe',
+      primaryTextColor: '#164e63',
+      primaryBorderColor: '#0e7490',
+      lineColor: '#0e7490',
       secondaryColor: '#f0fdf4',
       tertiaryColor: '#faf5ff',
-      tertiaryBorderColor: '#a855f7',
-      tertiaryTextColor: '#581c87',
+      tertiaryBorderColor: '#0e7490',
+      tertiaryTextColor: '#164e63',
       edgeLabelBackground: '#ffffff',
     },
     themeCSS: `
       .dark .mermaid {
-        --primary-color: #1e1b4b;
-        --primary-text-color: #e0e7ff;
-        --primary-border-color: #818cf8;
-        --line-color: #818cf8;
+        --primary-color: #164e63;
+        --primary-text-color: #ecfeff;
+        --primary-border-color: #67e8f9;
+        --line-color: #67e8f9;
         --secondary-color: #064e3b;
-        --tertiary-color: #3b0764;
-        --tertiary-border-color: #c084fc;
-        --tertiary-text-color: #f3e8ff;
-        --edge-label-background: #1e293b;
+        --tertiary-color: #164e63;
+        --tertiary-border-color: #22d3ee;
+        --tertiary-text-color: #ecfeff;
+        --edge-label-background: #0f172a;
       }
     `,
   },
@@ -230,7 +219,7 @@ export default withMermaid({
       include: ['mermaid', 'fastdom', 'dayjs'],
     },
     ssr: {
-      noExternal: ['mermaid', 'vitepress-plugin-mermaid'],
+      noExternal: ['mermaid', 'vitepress-mermaid-viewer'],
     },
   },
 });

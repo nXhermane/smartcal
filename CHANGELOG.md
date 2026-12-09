@@ -5,6 +5,23 @@ All notable changes to SmartCal will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0](https://github.com/nXhermane/smartcal/compare/v1.2.0...v2.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* make language semantics fully pluggable ([#56](https://github.com/nXhermane/smartcal/issues/56))
+
+### Features
+
+* **core:** introduce modular plugin architecture and engine lifecycle ([#34](https://github.com/nXhermane/smartcal/issues/34)) ([1af750b](https://github.com/nXhermane/smartcal/commit/1af750b1d1c40a97ab9702d075ed1538c4ec85e4))
+* make language semantics fully pluggable ([#56](https://github.com/nXhermane/smartcal/issues/56)) ([c8b86ee](https://github.com/nXhermane/smartcal/commit/c8b86eeb01cffdcdf3dc06caf90834291810471f))
+
+
+### Performance Improvements
+
+* optimize engine and benchmark methodology ([#54](https://github.com/nXhermane/smartcal/issues/54)) ([0f55eab](https://github.com/nXhermane/smartcal/commit/0f55eab31167c304729e9144f5038b3effbb8005))
+
 ## [1.2.0](https://github.com/nXhermane/smartcal/compare/v1.1.1...v1.2.0) (2026-09-23)
 
 

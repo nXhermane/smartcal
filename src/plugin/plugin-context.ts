@@ -14,7 +14,7 @@ import type {
 } from '../lifecycle/lifecycle-hooks';
 import type { LedHandler, NudHandler } from '../parser/parser-extensions';
 import type { MathFn } from '../registry/function-registry';
-import type { TokenHandler } from '../scanner/scanner-extensions';
+import type { TokenHandler, TokenHandlerOptions } from '../scanner/scanner-extensions';
 import type { TokenKindId } from '../scanner/token';
 import type { ExecutorOptions } from '../types';
 
@@ -51,6 +51,7 @@ export interface PluginContext {
      * If it returns `null`, scanning proceeds to standard rules.
      *
      * @param handler - Function called when encountering a character
+     * @param options - Optional starting-character hints for efficient dispatch
      *
      * @example
      * ctx.scanner.addTokenHandler((ch, src, pos, advance) => {
@@ -61,7 +62,7 @@ export interface PluginContext {
      *   return null;
      * });
      */
-    addTokenHandler(handler: TokenHandler): void;
+    addTokenHandler(handler: TokenHandler, options?: TokenHandlerOptions): void;
 
     /**
      * Registers a custom two-character operator token (e.g. `//`, `**`, `?:`).

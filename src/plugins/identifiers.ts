@@ -17,6 +17,12 @@ function isIdentifierPart(ch: number): boolean {
   );
 }
 
+const identifierStartChars = [
+  ...Array.from({ length: 26 }, (_, index) => 65 + index),
+  ...Array.from({ length: 26 }, (_, index) => 97 + index),
+  95,
+];
+
 const identifierNode: ASTNodeDefinition = {
   type: 'Identifier',
   children: () => [],
@@ -46,14 +52,17 @@ const identifierNode: ASTNodeDefinition = {
 export const identifiersPlugin: SmartCalPlugin = {
   name: 'smartcal-identifiers',
   install(ctx) {
-    ctx.scanner.addTokenHandler((ch, src, pos, advance) => {
-      if (!isIdentifierStart(ch)) return null;
+    ctx.scanner.addTokenHandler(
+      (ch, src, pos, advance) => {
+        if (!isIdentifierStart(ch)) return null;
 
-      let end = pos + 1;
-      while (end < src.length && isIdentifierPart(src.charCodeAt(end))) end++;
-      advance(end - pos);
-      return { kind: TokenKind.Identifier, value: src.slice(pos, end), start: pos };
-    });
+        let end = pos + 1;
+        while (end < src.length && isIdentifierPart(src.charCodeAt(end))) end++;
+        advance(end - pos);
+        return { kind: TokenKind.Identifier, value: src.slice(pos, end), start: pos };
+      },
+      { firstChars: identifierStartChars, includeNonAscii: true },
+    );
 
     ctx.parser.addNud(TokenKind.Identifier, token => ({
       type: 'Identifier',

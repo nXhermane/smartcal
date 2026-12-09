@@ -10,6 +10,7 @@ import { identifiersPlugin } from '../../src/plugins/identifiers';
 import { literalsPlugin } from '../../src/plugins/literals';
 import { memberAccessPlugin } from '../../src/plugins/member-access';
 import { Scanner } from '../../src/scanner/scanner';
+import { ScannerExtensionsBuilder } from '../../src/scanner/scanner-extensions';
 import { TokenKind, type TokenKindId } from '../../src/scanner/token';
 
 const scannerEngine = new SmartCalEngine()
@@ -264,6 +265,51 @@ describe('Scanner : peek / next / expect contract', () => {
     const s = configuredScanner('');
     expect(s.next().kind).toBe(TokenKind.EOF);
     expect(s.next().kind).toBe(TokenKind.EOF); // idempotent
+  });
+});
+
+describe('Scanner : token handler dispatch', () => {
+  it('reuses the advance callback across token handler calls', () => {
+    const builder = new ScannerExtensionsBuilder();
+    const advanceCallbacks: Array<(n: number) => void> = [];
+    builder.addTokenHandler(
+      (ch, src, pos, advance) => {
+        if (ch !== '@'.charCodeAt(0)) return null;
+        advanceCallbacks.push(advance);
+        advance(1);
+        return { kind: TokenKind.Identifier, value: src.charAt(pos), start: pos };
+      },
+      { firstChars: ['@'.charCodeAt(0)] },
+    );
+
+    new Scanner('@@', builder.build()).scanTokens();
+
+    expect(advanceCallbacks).toHaveLength(2);
+    expect(advanceCallbacks[0]).toBe(advanceCallbacks[1]);
+  });
+
+  it('only invokes indexed handlers for their declared starting characters', () => {
+    const builder = new ScannerExtensionsBuilder();
+    const handledCharacters: number[] = [];
+    builder.addSingleCharOp('+'.charCodeAt(0), TokenKind.Plus);
+    builder.addTokenHandler(
+      (ch, src, pos, advance) => {
+        handledCharacters.push(ch);
+        if (ch !== '@'.charCodeAt(0)) return null;
+        advance(1);
+        return { kind: TokenKind.Identifier, value: src.charAt(pos), start: pos };
+      },
+      { firstChars: ['@'.charCodeAt(0)] },
+    );
+
+    const scanned = new Scanner('+@', builder.build()).scanTokens();
+
+    expect(scanned.map(token => token.kind)).toEqual([
+      TokenKind.Plus,
+      TokenKind.Identifier,
+      TokenKind.EOF,
+    ]);
+    expect(handledCharacters).toEqual(['@'.charCodeAt(0)]);
   });
 });
 

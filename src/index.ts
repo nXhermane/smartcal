@@ -74,6 +74,7 @@ export { memberAccessPlugin } from './plugins/member-access';
 export type { FunctionLookup, MathFn } from './registry/function-registry';
 export { FunctionRegistry } from './registry/function-registry';
 export { Scanner } from './scanner/scanner';
+export type { TokenHandlerOptions } from './scanner/scanner-extensions';
 export type { Token, TokenKindId } from './scanner/token';
 export { TokenKind } from './scanner/token';
 export type {

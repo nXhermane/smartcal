@@ -12,6 +12,19 @@ export type TokenHandler = (
   advance: (n: number) => void,
 ) => Token | null;
 
+export interface TokenHandlerOptions {
+  /** All character codes that may start a token handled by this handler. */
+  readonly firstChars: readonly number[];
+  /** Whether this handler may also start a token with any non-ASCII character. */
+  readonly includeNonAscii?: boolean;
+}
+
+interface TokenHandlerRegistration {
+  readonly handler: TokenHandler;
+  readonly firstChars?: ReadonlySet<number>;
+  readonly includeNonAscii: boolean;
+}
+
 /**
  * Container for the extensions registered for the Scanner.
  * Immutable after construction — extensions are added
@@ -20,6 +33,10 @@ export type TokenHandler = (
 export interface ScannerExtensions {
   /** Handlers called in order before the core rules. */
   readonly tokenHandlers: readonly TokenHandler[];
+  /** Optional precomputed candidates for ASCII starting characters. */
+  readonly tokenHandlersByFirstChar?: readonly (readonly TokenHandler[])[];
+  /** Optional precomputed candidates for non-ASCII starting characters. */
+  readonly nonAsciiTokenHandlers?: readonly TokenHandler[];
   /** Map char1+char2 → token identity for custom two-character operators. */
   readonly twoCharOps: ReadonlyMap<number, TokenKindId>; // key = ch1 << 8 | ch2
   /** Map char → token identity for custom single-character operators. */
@@ -31,12 +48,16 @@ export interface ScannerExtensions {
  * Used by BoundPluginContext.
  */
 export class ScannerExtensionsBuilder {
-  private readonly _tokenHandlers: TokenHandler[] = [];
+  private readonly _tokenHandlerRegistrations: TokenHandlerRegistration[] = [];
   private readonly _twoCharOps: Map<number, TokenKindId> = new Map();
   private readonly _singleCharOps: Map<number, TokenKindId> = new Map();
 
-  addTokenHandler(handler: TokenHandler): void {
-    this._tokenHandlers.push(handler);
+  addTokenHandler(handler: TokenHandler, options?: TokenHandlerOptions): void {
+    this._tokenHandlerRegistrations.push({
+      handler,
+      firstChars: options === undefined ? undefined : new Set(options.firstChars),
+      includeNonAscii: options === undefined || options.includeNonAscii === true,
+    });
   }
 
   /**
@@ -79,8 +100,32 @@ export class ScannerExtensionsBuilder {
   }
 
   build(): ScannerExtensions {
+    const tokenHandlers = this._tokenHandlerRegistrations.map(registration => registration.handler);
+    const tokenHandlersByFirstChar = Array.from({ length: 128 }, (_, ch) =>
+      Object.freeze(
+        this._tokenHandlerRegistrations
+          .filter(
+            registration =>
+              registration.firstChars === undefined || registration.firstChars.has(ch),
+          )
+          .map(registration => registration.handler),
+      ),
+    );
+    const nonAsciiTokenHandlers = Object.freeze(
+      this._tokenHandlerRegistrations
+        .filter(
+          registration =>
+            registration.firstChars === undefined ||
+            registration.includeNonAscii ||
+            Array.from(registration.firstChars).some(ch => ch >= 128),
+        )
+        .map(registration => registration.handler),
+    );
+
     return {
-      tokenHandlers: Object.freeze([...this._tokenHandlers]),
+      tokenHandlers: Object.freeze(tokenHandlers),
+      tokenHandlersByFirstChar: Object.freeze(tokenHandlersByFirstChar),
+      nonAsciiTokenHandlers,
       twoCharOps: new Map(this._twoCharOps),
       singleCharOps: new Map(this._singleCharOps),
     };

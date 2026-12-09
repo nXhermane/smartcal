@@ -187,6 +187,46 @@ describe('Custom plugin', () => {
     expect(engine.extractVariables('@(amount)')).toEqual(['amount']);
   });
 
+  it('supports JIT node context helpers for plugin-defined nodes', () => {
+    const engine = engineWithAtoms()
+      .use(coreOperatorsPlugin)
+      .use({
+        name: 'test-jit-node-context',
+        install(ctx) {
+          const contextNode = 'test.context-node';
+          ctx.scanner.addTokenHandler((ch, _src, pos, advance) => {
+            if (ch !== '@'.charCodeAt(0)) return null;
+            advance(1);
+            return { kind: contextNode, value: '@', start: pos };
+          });
+          ctx.parser.addNud(contextNode, (_token, _parseExpr, parser) => {
+            parser.expect(TokenKind.LParen);
+            const operand = parser.parseExpression(0);
+            parser.expect(TokenKind.RParen);
+            return { type: 'ContextNode', operand };
+          });
+          ctx.functions.register('double', value => (value as number) * 2);
+          ctx.ast.addNodeDefinition({
+            type: 'ContextNode',
+            children: node => [node.operand as ASTNode],
+            evaluateVM: (node, visit, data) => ((visit(node.operand, data) as number) + 1) * 2 + 1,
+            generateJIT: (node, _compile, _options, context) => {
+              context.useFunction('double');
+              const incremented = context.binary('+', node.operand as ASTNode, {
+                type: 'Literal',
+                value: 1,
+              });
+              const one = context.unary('-', { type: 'Literal', value: -1 });
+              return `(__registry["double"](${incremented})+${one})`;
+            },
+          });
+        },
+      });
+
+    expect(engine.evaluate('@(amount)', { amount: 3 }, { mode: 'vm' })).toBe(9);
+    expect(engine.evaluate('@(amount)', { amount: 3 }, { mode: 'jit' })).toBe(9);
+  });
+
   it('a plugin can add a custom operator via JIT and VM', () => {
     const engine = engineWithAtoms()
       .use(coreOperatorsPlugin)

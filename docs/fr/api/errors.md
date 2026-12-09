@@ -1,51 +1,37 @@
 # Gestion des erreurs
 
-SmartCal exporte des erreurs typées pour les échecs du scanner, du parseur, de l’exécution, des plugins et de la résolution des formules. Le type observé dépend de la fonction appelée.
+Les erreurs SmartCal héritent de `SmartCalError` et exposent un `code` stable pour le traitement programmatique. Les erreurs spécialisées conservent leurs diagnostics, comme la position dans la source ou le token fautif. Les exceptions levées par les callbacks utilisateur et les hooks de plugins sont propagées sans transformation.
 
 ## Erreurs des API publiques
 
-- `InvalidFormulaError` : `SmartCal()` ou `compile()` reçoit une expression vide.
-- `ScanError` : le scan échoue, par exemple si aucun tokenizer n’est enregistré pour un caractère. Cette erreur est actuellement propagée par `SmartCal()` et `compile()`.
-- `IncorrectSyntaxError` : le parseur rejette l’expression via `SmartCal()` ou `compile()`. Il s’agit d’un wrapper de compatibilité déprécié.
-- `VariableNotFoundError` : le mode strict accède à une variable absente.
+- `EmptyExpressionError` (`EMPTY_EXPRESSION`) : `SmartCal()` ou `compile()` reçoit une expression vide ou composée d’espaces.
+- `ScanError` (`SCAN_ERROR`) : le scan échoue, par exemple si aucun tokenizer n’est enregistré pour un caractère; l’erreur conserve `source` et `pos`.
+- `ParseError` (`PARSE_ERROR`) : le parseur rejette l’expression et conserve le `token` fautif.
+- `VariableNotFoundError` (`VARIABLE_NOT_FOUND`) : le mode strict accède à une variable absente.
+- `UnsupportedValueError` (`UNSUPPORTED_VALUE`) : un accès membre retourne une valeur hors des types récursifs pris en charge; cette erreur est levée dans les deux modes d’exécution.
 - `FormulaResolutionError` est exportée pour le diagnostic des cycles, mais le résolveur actuel ne détecte pas de façon fiable les références circulaires ordinaires; ne comptez pas sur elle comme protection.
-- `JITError` : la génération JIT échoue, notamment si `new Function` est bloqué.
-- `VMError` : la VM ne peut pas évaluer une fonction ou un type de nœud inconnu.
+- `JITError` (`JIT_ERROR`) : la génération JIT échoue, notamment si `new Function` est bloqué.
+- `VMError` (`VM_ERROR`) : la VM ne peut pas évaluer une fonction ou un type de nœud inconnu.
 
-`isValidExpression()` intercepte les erreurs et retourne `false`. `extractVariables()` expose directement `ScanError` et `ParseError`. L’utilisation directe de `Parser` lève aussi `ParseError` avec le token fautif.
+`isValidExpression()` intercepte les erreurs et retourne `false`. `extractVariables()` expose directement `ScanError` et `ParseError`. L’entrée principale du paquet n’expose volontairement pas les classes d’implémentation du scanner et du parseur comme API stables.
 
-## Exemple d’erreur du scanner
+## Erreurs via l’API publique
 
-Le scanner est générique et ne possède pas de tokenizer de langage intégré. `@` n’est reconnu par aucun scanner vide :
+L’API globale utilise le profil standard de plugins et propage les erreurs spécialisées de scan et de parsing :
 
 ```typescript
-import { ScanError, Scanner } from 'smartcal';
+import SmartCal, { ParseError, ScanError } from 'smartcal';
 
 try {
-  new Scanner('@').scanTokens();
+  SmartCal('1 @ 2');
 } catch (error) {
   if (error instanceof ScanError) {
-    console.log(error.pos); // 0
+    console.log(error.source, error.pos); // '1 @ 2', 2
   }
 }
-```
-
-## Exemple d’erreur du parseur
-
-Un moteur doit installer les plugins nécessaires avant de tokeniser et analyser la syntaxe standard. `extractVariables()` expose l’erreur brute `ParseError` :
-
-```typescript
-import {
-  coreOperatorsPlugin,
-  literalsPlugin,
-  ParseError,
-  SmartCalEngine,
-} from 'smartcal';
-
-const engine = new SmartCalEngine().use(literalsPlugin).use(coreOperatorsPlugin);
 
 try {
-  engine.extractVariables('2 + * 3');
+  SmartCal('1 + * 3');
 } catch (error) {
   if (error instanceof ParseError) {
     console.log(error.token.value); // '*'
@@ -55,11 +41,7 @@ try {
 
 ## Erreurs de plugins
 
-- `PluginError` est la classe de base des erreurs de configuration des plugins.
-- `PluginRegistrationError` signale un conflit de tokens, de types AST ou de helpers.
-- `InvalidRuntimeHelperError` signale un nom de helper JIT invalide ou réservé.
-- `ASTTraversalError` signale une définition de nœud manquante pendant le parcours AST.
-
-## Exports de compatibilité
-
-`IncorrectSyntaxError` et `InvalidFormulaError` restent exportées pour compatibilité. `FormulaInterpreterError` et `FormulaVariableNotFoundError` sont également conservées pour les anciennes intégrations; les chemins actuels du moteur utilisent les erreurs plus spécifiques ci-dessus.
+- `PluginError` (`PLUGIN_ERROR`) est la classe de base des erreurs de configuration des plugins.
+- `PluginRegistrationError` (`PLUGIN_REGISTRATION_ERROR`) signale un conflit de tokens, de types AST ou de helpers.
+- `InvalidRuntimeHelperError` (`INVALID_RUNTIME_HELPER`) signale un nom de helper JIT invalide ou réservé.
+- `ASTTraversalError` (`AST_TRAVERSAL_ERROR`) signale une définition de nœud manquante pendant le parcours AST.

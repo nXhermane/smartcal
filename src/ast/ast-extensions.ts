@@ -1,6 +1,6 @@
 import type { JITNodeGenerator } from '../compiler/jit-extensions';
 import type { VMNodeVisitor } from '../compiler/vm-extensions';
-import { PluginRegistrationError } from '../errors/index';
+import { PluginRegistrationError } from '../errors/errors';
 import type { ASTNode } from './nodes';
 
 /**

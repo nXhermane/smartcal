@@ -3,7 +3,7 @@ import { type ASTNode, extractRequiredVariables } from './ast/nodes';
 import { createExecutor } from './compiler/execution-strategy';
 import { type JITExtensions, JITExtensionsBuilder } from './compiler/jit-extensions';
 import { type VMExtensions, VMExtensionsBuilder } from './compiler/vm-extensions';
-import { IncorrectSyntaxError, InvalidFormulaError, ParseError, ScanError } from './errors/index';
+import { EmptyExpressionError } from './errors/errors';
 import { LifecycleHooks } from './lifecycle/lifecycle-hooks';
 import { Parser } from './parser/parser';
 import { type ParserExtensions, ParserExtensionsBuilder } from './parser/parser-extensions';
@@ -71,7 +71,7 @@ export class SmartCalEngine {
 
   evaluate(expression: string, data: DataType = {}, options: EvalOptions = {}): EvaluationResult {
     if (!expression || expression.trim().length === 0) {
-      throw new InvalidFormulaError('Expression cannot be empty.', expression ?? '');
+      throw new EmptyExpressionError(expression ?? '');
     }
 
     this._ensureCache();
@@ -82,19 +82,8 @@ export class SmartCalEngine {
     let tokens = scanner.scanTokens();
     tokens = this._hooks.runAfterScan(tokens);
 
-    let ast: ASTNode;
-    try {
-      const parser = Parser.fromTokens(source, tokens, this._cachedParser);
-      ast = parser.parse();
-    } catch (err) {
-      if (err instanceof ScanError || err instanceof ParseError) {
-        throw new IncorrectSyntaxError(
-          err instanceof Error ? err.message : 'Syntax error',
-          expression,
-        );
-      }
-      throw err;
-    }
+    const parser = Parser.fromTokens(source, tokens, this._cachedParser);
+    let ast = parser.parse();
 
     ast = this._hooks.runAfterParse(ast);
 
@@ -113,7 +102,7 @@ export class SmartCalEngine {
 
   compile(expression: string, options: CompileOptions = {}): CompiledExpression {
     if (!expression || expression.trim().length === 0) {
-      throw new InvalidFormulaError('Expression cannot be empty.', expression ?? '');
+      throw new EmptyExpressionError(expression ?? '');
     }
 
     this._ensureCache();
@@ -123,19 +112,8 @@ export class SmartCalEngine {
     let tokens = scanner.scanTokens();
     tokens = this._hooks.runAfterScan(tokens);
 
-    let ast: ASTNode;
-    try {
-      const parser = Parser.fromTokens(source, tokens, this._cachedParser);
-      ast = parser.parse();
-    } catch (err) {
-      if (err instanceof ScanError || err instanceof ParseError) {
-        throw new IncorrectSyntaxError(
-          err instanceof Error ? err.message : 'Syntax error',
-          expression,
-        );
-      }
-      throw err;
-    }
+    const parser = Parser.fromTokens(source, tokens, this._cachedParser);
+    let ast = parser.parse();
 
     ast = this._hooks.runAfterParse(ast);
 

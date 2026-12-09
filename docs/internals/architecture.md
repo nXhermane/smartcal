@@ -38,7 +38,7 @@ The scanner handles whitespace, source traversal, EOF, registered token handlers
 
 ## Execution and result types
 
-JIT mode generates JavaScript source and constructs a function with `new Function`. VM mode walks registered node handlers without dynamic code generation. Both modes return an `EvaluationResult`: a number, string, or nested array.
+JIT mode generates JavaScript source and constructs a function with `new Function`. VM mode walks registered node handlers without dynamic code generation. Both modes return an `EvaluationResult`: a number, string, nested array, or recursively nested plain object.
 
 `auto` chooses JIT when the runtime probe allows `new Function`; otherwise it selects VM. JIT generation errors are surfaced as `JITError`; automatic mode does not promise a fallback after an error during compilation.
 

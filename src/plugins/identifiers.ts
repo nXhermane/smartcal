@@ -1,7 +1,9 @@
 import type { ASTNodeDefinition } from '../ast/ast-extensions';
-import { VariableNotFoundError } from '../errors/index';
+import { VariableNotFoundError } from '../errors/errors';
 import type { SmartCalPlugin } from '../plugin/types';
 import { TokenKind } from '../scanner/token';
+import type { EvaluationResult } from '../types';
+import { isEvaluationResult } from '../types/value';
 
 function isIdentifierStart(ch: number): boolean {
   return (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || ch === 95 || ch >= 0x80;
@@ -32,26 +34,38 @@ const identifierNode: ASTNodeDefinition = {
   },
   evaluateVM: (node, _visit, data, options) => {
     const name = node.name as string;
-    if (name in data) {
+    if (Object.hasOwn(data, name)) {
       const value = data[name];
-      if (typeof value === 'number' || typeof value === 'string' || Array.isArray(value)) {
-        return value;
-      }
-      return 0;
+      return isEvaluationResult(value) ? value : 0;
     }
     if (options.strict) throw new VariableNotFoundError(name);
     return 0;
   },
-  generateJIT: (node, _compile, options) => {
-    const name = JSON.stringify(node.name as string);
-    if (options.strict) return `(Object.hasOwn(d,${name})?d[${name}]:__onMissing(${name}))`;
-    return `(d[${name}]??0)`;
-  },
+  generateJIT: node => `__identifierValue(d,${JSON.stringify(node.name as string)})`,
 };
+
+function getIdentifierValue(
+  data: Record<string, unknown>,
+  name: string,
+  strict: boolean,
+): EvaluationResult {
+  if (Object.hasOwn(data, name)) {
+    const value = data[name];
+    return isEvaluationResult(value) ? value : 0;
+  }
+  if (strict) throw new VariableNotFoundError(name);
+  return 0;
+}
 
 export const identifiersPlugin: SmartCalPlugin = {
   name: 'smartcal-identifiers',
   install(ctx) {
+    ctx.jit.addRuntimeHelper(
+      '__identifierValue',
+      options => (data: Record<string, unknown>, name: string) =>
+        getIdentifierValue(data, name, options.strict ?? false),
+    );
+
     ctx.scanner.addTokenHandler(
       (ch, src, pos, advance) => {
         if (!isIdentifierStart(ch)) return null;

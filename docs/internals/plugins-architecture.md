@@ -2,17 +2,18 @@
 
 Plugins supply language features and runtime behavior through a controlled `PluginContext`. The core engine provides registration, token reading, Pratt parsing, AST dispatch, hooks, and execution infrastructure; it does not install a language profile for new `SmartCalEngine` instances.
 
+Application APIs are imported from `smartcal`; plugin authors import the supported extension contracts from `smartcal/plugin`.
+
 ## Plugin contract
 
 ```typescript
 interface SmartCalPlugin {
   readonly name: string;
   install(ctx: PluginContext): void;
-  uninstall?(ctx: PluginContext): void;
 }
 ```
 
-`name` identifies a plugin in the engine's registry. Plugins do not carry version metadata. Use `engine.use(plugin)` to install one; `listPlugins()` returns the installed names.
+`name` identifies a plugin in the engine's registry. Plugins do not carry version metadata. Use `engine.use(plugin)` to install one; `listPlugins()` returns the installed names. Installation is cumulative: the engine does not provide `unuse()` or plugin rollback, so the contract has no uninstall hook.
 
 ## Contribution points
 
@@ -33,7 +34,7 @@ The scanner recognizes only generic whitespace, EOF, registered handlers, and un
 A custom node's traversal and both execution backends are registered together. The same `children` definition supports AST traversal and variable extraction.
 
 ```typescript
-import type { ASTNode } from 'smartcal';
+import type { ASTNode } from 'smartcal/plugin';
 
 ctx.ast.addNodeDefinition({
   type: 'Double',
@@ -66,3 +67,5 @@ Plugin contributions are collected by mutable builders. When an engine first eva
 `new SmartCalEngine()` starts without language syntax or standard functions. The `globalEngine` used by `SmartCal()`, `compile()`, and other global APIs explicitly composes `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals`, and `formula-resolver`.
 
 `FunctionRegistry` is a compatibility facade for global custom functions. Functions registered on an isolated engine stay on that instance. The standard resolver processes compiled formula values in input key order; see [sub-formulas](/guide/sub-formulas-and-dag) for its ordering limitation.
+
+Use [`usePlugin()`](/api/use-plugin) to install a plugin on the shared global engine. This does not change isolated engines, and installation cannot be undone.

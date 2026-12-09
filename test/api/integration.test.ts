@@ -1,8 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { extractVariables, ParseError, ScanError } from '../../src';
+import {
+  ASTTraversalError,
+  EmptyExpressionError,
+  extractVariables,
+  FormulaResolutionError,
+  InvalidRuntimeHelperError,
+  JITError,
+  ParseError,
+  PluginError,
+  PluginRegistrationError,
+  ScanError,
+  SmartCalEngine,
+  SmartCalError,
+  UnsupportedValueError,
+  VariableNotFoundError,
+  VMError,
+} from '../../src';
 import { compile } from '../../src/api/compile';
 import { isValidExpression } from '../../src/api/is-valid-expression';
 import SmartCal from '../../src/api/smartcal';
+
+function captureError(action: () => unknown): unknown {
+  try {
+    action();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
 
 describe('SmartCal : basic expressions', () => {
   it('1 + 2 = 3', () => expect(SmartCal('1 + 2')).toBe(3));
@@ -18,6 +43,67 @@ describe('SmartCal : basic expressions', () => {
 
   it('throws on empty expression', () => {
     expect(() => SmartCal('')).toThrow();
+  });
+});
+
+describe('SmartCal typed errors', () => {
+  it('uses EmptyExpressionError with a stable code for empty input', () => {
+    const error = captureError(() => SmartCal(''));
+
+    expect(error).toBeInstanceOf(EmptyExpressionError);
+    expect(error).toBeInstanceOf(SmartCalError);
+    expect(error).toMatchObject({ code: 'EMPTY_EXPRESSION', expression: '' });
+    expect(captureError(() => compile('   '))).toBeInstanceOf(EmptyExpressionError);
+  });
+
+  it('propagates scanner and parser errors with their diagnostics', () => {
+    const scanError = captureError(() => SmartCal('1 @ 2'));
+    expect(scanError).toBeInstanceOf(ScanError);
+    expect(scanError).toBeInstanceOf(SmartCalError);
+    expect(scanError).toMatchObject({ code: 'SCAN_ERROR', source: '1 @ 2', pos: 2 });
+
+    const parseError = captureError(() => SmartCal('1 + * 2'));
+    expect(parseError).toBeInstanceOf(ParseError);
+    expect(parseError).toBeInstanceOf(SmartCalError);
+    expect(parseError).toMatchObject({ code: 'PARSE_ERROR', token: { value: '*' } });
+    expect(captureError(() => compile('1 + * 2'))).toBeInstanceOf(ParseError);
+  });
+
+  it('assigns stable codes to execution and plugin errors', () => {
+    expect(new JITError('jit failure')).toMatchObject({ code: 'JIT_ERROR' });
+    expect(new VMError('vm failure')).toMatchObject({ code: 'VM_ERROR' });
+    expect(new VariableNotFoundError('price')).toMatchObject({ code: 'VARIABLE_NOT_FOUND' });
+    expect(new PluginError('plugin failure')).toMatchObject({ code: 'PLUGIN_ERROR' });
+    expect(new PluginRegistrationError('conflict')).toMatchObject({
+      code: 'PLUGIN_REGISTRATION_ERROR',
+    });
+    expect(new InvalidRuntimeHelperError('invalid helper', 'runtime')).toMatchObject({
+      code: 'INVALID_RUNTIME_HELPER',
+    });
+    expect(new ASTTraversalError('UnknownNode')).toMatchObject({ code: 'AST_TRAVERSAL_ERROR' });
+    expect(new UnsupportedValueError('enabled', 'boolean')).toMatchObject({
+      code: 'UNSUPPORTED_VALUE',
+      property: 'enabled',
+      valueType: 'boolean',
+    });
+    expect(new FormulaResolutionError('Circular formula', ['f_a', 'f_a'])).toMatchObject({
+      code: 'FORMULA_RESOLUTION_ERROR',
+      cycle: ['f_a', 'f_a'],
+    });
+  });
+
+  it('does not wrap an exception thrown by a plugin hook', () => {
+    const pluginError = new Error('plugin failure');
+    const engine = new SmartCalEngine().use({
+      name: 'throwing-hook',
+      install(context) {
+        context.hooks.beforeScan(() => {
+          throw pluginError;
+        });
+      },
+    });
+
+    expect(captureError(() => engine.evaluate('42'))).toBe(pluginError);
   });
 });
 

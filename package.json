@@ -11,6 +11,11 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts",
       "require": "./dist/index.cjs"
+    },
+    "./plugin": {
+      "import": "./dist/plugin.js",
+      "types": "./dist/plugin.d.ts",
+      "require": "./dist/plugin.cjs"
     }
   },
   "files": [
@@ -26,6 +31,7 @@
   "scripts": {
     "dev": "tsup --watch",
     "build": "tsup",
+    "test:package": "bun run build && bun run scripts/verify-package-exports.ts && tsc --noEmit --project test/package-exports.tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SmartCalEngine } from '../../src/engine';
-import { ScanError } from '../../src/errors/index';
+import { ScanError } from '../../src/errors/errors';
 import { arrayLiteralsPlugin } from '../../src/plugins/array-literals';
 import { conditionalsPlugin } from '../../src/plugins/conditionals';
 import { coreOperatorsPlugin } from '../../src/plugins/core-operators';

@@ -72,6 +72,7 @@ export default withMermaid({
           items: [
             { text: 'Introduction', link: '/guide/introduction' },
             { text: 'Getting started', link: '/guide/getting-started' },
+            { text: 'Migration to v2', link: '/guide/migration-v1-to-v2' },
             { text: 'Syntax and operators', link: '/guide/syntax-and-operators' },
             { text: 'Built-in plugins', link: '/guide/built-in-plugins' },
             { text: 'Sub-formulas', link: '/guide/sub-formulas-and-dag' },
@@ -88,6 +89,7 @@ export default withMermaid({
             { text: 'isValidExpression()', link: '/api/is-valid-expression' },
             { text: 'extractVariables()', link: '/api/extract-variables' },
             { text: 'FunctionRegistry', link: '/api/function-registry' },
+            { text: 'usePlugin()', link: '/api/use-plugin' },
             { text: 'Errors', link: '/api/errors' },
           ],
         },
@@ -145,6 +147,7 @@ export default withMermaid({
               items: [
                 { text: 'Introduction', link: '/fr/guide/introduction' },
                 { text: 'Prise en main', link: '/fr/guide/getting-started' },
+                { text: 'Migration vers v2', link: '/fr/guide/migration-v1-to-v2' },
                 { text: 'Syntaxe et opérateurs', link: '/fr/guide/syntax-and-operators' },
                 { text: 'Plugins intégrés', link: '/fr/guide/built-in-plugins' },
                 { text: 'Sous-formules', link: '/fr/guide/sub-formulas-and-dag' },
@@ -161,6 +164,7 @@ export default withMermaid({
                 { text: 'isValidExpression()', link: '/fr/api/is-valid-expression' },
                 { text: 'extractVariables()', link: '/fr/api/extract-variables' },
                 { text: 'FunctionRegistry', link: '/fr/api/function-registry' },
+                { text: 'usePlugin()', link: '/fr/api/use-plugin' },
                 { text: 'Erreurs', link: '/fr/api/errors' },
               ],
             },

@@ -1,4 +1,4 @@
-import { PluginRegistrationError } from '../errors/index';
+import { PluginRegistrationError } from '../errors/errors';
 import type { Token, TokenKindId } from './token';
 
 /**

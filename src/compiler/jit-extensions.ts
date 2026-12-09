@@ -1,5 +1,5 @@
 import type { ASTNode } from '../ast/nodes';
-import { InvalidRuntimeHelperError, PluginRegistrationError } from '../errors/index';
+import { InvalidRuntimeHelperError, PluginRegistrationError } from '../errors/errors';
 import type { FunctionLookup } from '../registry/function-registry';
 import { ExecutorOptions } from '../types';
 

@@ -11,7 +11,7 @@ flowchart LR
     P --> A["Extensible AST"]
     A --> J["JIT: generated JavaScript"]
     A --> V["VM: no dynamic code generation"]
-    J --> R["Number, string, or array result"]
+    J --> R["Scalar, array, or nested object result"]
     V --> R
 ```
 
@@ -31,4 +31,4 @@ The global APIs install plugins for numbers and strings, identifiers, grouping, 
 
 `new SmartCalEngine()` installs none of these. This lets applications compose a smaller language or add custom syntax without hidden defaults. See the [plugin architecture](/internals/plugins-architecture) for the extension contract.
 
-The package has no production dependencies and publishes ESM and CommonJS entry points. Evaluation results include numbers, strings, and nested arrays.
+The package has no production dependencies and publishes ESM and CommonJS entry points. Evaluation results include numbers, strings, nested arrays, and recursively nested plain objects.

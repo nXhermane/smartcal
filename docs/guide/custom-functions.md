@@ -38,7 +38,7 @@ The registry has no `listAll()` or `clearCustom()` method. Registering a functio
 
 ## Register a function on a custom engine
 
-For an isolated engine, register the function from a plugin and install function-call syntax as well:
+For an isolated engine, register the function from a plugin and install function-call syntax as well. The `SmartCalPlugin` contract is imported from `smartcal/plugin`:
 
 ```typescript
 import {
@@ -47,7 +47,7 @@ import {
   identifiersPlugin,
   literalsPlugin,
 } from 'smartcal';
-import type { SmartCalPlugin } from 'smartcal';
+import type { SmartCalPlugin } from 'smartcal/plugin';
 
 const domainFunctions: SmartCalPlugin = {
   name: 'domain-functions',
@@ -67,4 +67,4 @@ const engine = new SmartCalEngine()
 engine.evaluate('clamp(speed, 0, 130)', { speed: 150 }); // 130
 ```
 
-For a complete list of standard plugins and their responsibilities, see [built-in plugins](/guide/built-in-plugins).
+For a complete list of standard plugins and their responsibilities, see [built-in plugins](/guide/built-in-plugins). To install a plugin on the shared global engine, see the [`usePlugin()` API](/api/use-plugin).

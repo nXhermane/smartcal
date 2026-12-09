@@ -20,10 +20,12 @@ interface CompiledExpression {
 }
 ```
 
-- `evaluate(data)` runs the prepared executor with the supplied variable bindings. Its result can be a number, string, or nested array.
+- `evaluate(data)` runs the prepared executor with the supplied variable bindings. Its result can be a number, string, nested array, or recursively nested plain object.
 - `toString()` returns the original formula text.
 
 `compile()` avoids rescanning and reparsing on repeated evaluation. It does not guarantee a fixed throughput: performance depends on the expression, selected mode, runtime, and hardware. JIT mode generates a JavaScript function; it does not expose V8 bytecode.
+
+An empty or whitespace-only expression throws `EmptyExpressionError`; scan and parse failures propagate as `ScanError` and `ParseError`. Evaluation can throw `VariableNotFoundError` in strict mode or `UnsupportedValueError` when a member access returns a value outside the supported recursive types; see [error handling](/api/errors).
 
 ```typescript
 import { compile } from 'smartcal';

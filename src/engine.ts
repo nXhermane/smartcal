@@ -161,9 +161,9 @@ export class SmartCalEngine {
     };
   }
 
-  /** Lists installed plugins (useful for debugging). */
+  /** Lists the names of installed plugins (useful for debugging). */
   listPlugins(): string[] {
-    return this.pluginRegistry.list().map(p => `${p.name}${p.version ? `@${p.version}` : ''}`);
+    return this.pluginRegistry.list().map(plugin => plugin.name);
   }
 
   extractVariables(expressionOrAst: string | ASTNode): string[] {

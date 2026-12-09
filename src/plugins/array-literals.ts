@@ -15,7 +15,6 @@ const arrayLiteralNode: ASTNodeDefinition = {
 
 export const arrayLiteralsPlugin: SmartCalPlugin = {
   name: 'smartcal-array-literals',
-  version: '2.0.0',
   install(ctx) {
     ctx.scanner.addSingleCharOp('['.charCodeAt(0), TokenKind.LBracket);
     ctx.scanner.addSingleCharOp(']'.charCodeAt(0), TokenKind.RBracket);

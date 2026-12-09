@@ -87,9 +87,8 @@ A plugin implements the `SmartCalPlugin` interface and receives a `PluginContext
 
 ```typescript
 export interface SmartCalPlugin {
+  /** Unique identifier used to deduplicate installed plugins. */
   readonly name: string;
-  readonly version?: string;
-  readonly official?: boolean;
   install(ctx: PluginContext): void;
   uninstall?(ctx: PluginContext): void;
 }

@@ -45,7 +45,6 @@ const identifierNode: ASTNodeDefinition = {
 
 export const identifiersPlugin: SmartCalPlugin = {
   name: 'smartcal-identifiers',
-  version: '2.0.0',
   install(ctx) {
     ctx.scanner.addTokenHandler((ch, src, pos, advance) => {
       if (!isIdentifierStart(ch)) return null;

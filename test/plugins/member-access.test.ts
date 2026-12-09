@@ -21,6 +21,6 @@ describe('memberAccessPlugin', () => {
       expect(engine.evaluate('values[1]', { values: [4, 8] }, { mode })).toBe(8);
       expect(engine.evaluate('values.length', { values: [4, 8] }, { mode })).toBe(2);
     }
-    expect(engine.listPlugins()).toContain('smartcal-member-access@2.0.0');
+    expect(engine.listPlugins()).toContain('smartcal-member-access');
   });
 });

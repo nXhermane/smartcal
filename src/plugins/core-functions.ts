@@ -2,7 +2,6 @@ import type { SmartCalPlugin } from '../plugin/types';
 
 export const coreFunctionsPlugin: SmartCalPlugin = {
   name: 'smartcal-core-functions',
-  version: '2.0.0',
   install(ctx) {
     ctx.functions.registerMany({
       abs: x => Math.abs(x as number),

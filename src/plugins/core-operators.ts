@@ -55,7 +55,6 @@ const binaryNode: ASTNodeDefinition = {
 
 export const coreOperatorsPlugin: SmartCalPlugin = {
   name: 'smartcal-core-operators',
-  version: '2.0.0',
   install(ctx) {
     for (const [operator, kind] of singleCharacterOperators) {
       ctx.scanner.addSingleCharOp(operator.charCodeAt(0), kind);

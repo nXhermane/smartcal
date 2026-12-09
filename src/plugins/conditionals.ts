@@ -16,7 +16,6 @@ const conditionalNode: ASTNodeDefinition = {
 
 export const conditionalsPlugin: SmartCalPlugin = {
   name: 'smartcal-conditionals',
-  version: '2.0.0',
   install(ctx) {
     ctx.scanner.addSingleCharOp('?'.charCodeAt(0), TokenKind.Question);
     ctx.scanner.addSingleCharOp(':'.charCodeAt(0), TokenKind.Colon);

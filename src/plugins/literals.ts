@@ -13,7 +13,6 @@ const literalNode: ASTNodeDefinition = {
 
 export const literalsPlugin: SmartCalPlugin = {
   name: 'smartcal-literals',
-  version: '2.0.0',
   install(ctx) {
     ctx.scanner.addTokenHandler((ch, src, pos, advance) => {
       if (ch < 48 || ch > 57) return null;

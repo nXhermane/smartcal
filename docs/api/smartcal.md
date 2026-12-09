@@ -1,6 +1,6 @@
-# API : `SmartCal()`
+# API: `SmartCal()`
 
-La fonction principale par défaut pour évaluer une expression immédiatement.
+Evaluates an expression immediately using the standard language profile installed on `globalEngine`.
 
 ## Signature
 
@@ -8,56 +8,39 @@ La fonction principale par défaut pour évaluer une expression immédiatement.
 function SmartCal(
   expression: string,
   data?: DataType,
-  options?: SmartCalOptions
-): number | string;
+  options?: SmartCalOptions,
+): EvaluationResult;
 ```
-
----
-
-## Paramètres
-
-### `expression` (`string`)
-La chaîne contenant la formule à évaluer. Ne doit pas être vide.
-
-### `data` (`DataType`, facultatif)
-Objet contenant les liaisons de variables. Les valeurs peuvent être des nombres, des chaînes de caractères ou des objets `CompiledExpression` (pour les sous-formules `f_*`).
 
 ```typescript
-type DataType = Record<string, number | string | CompiledExpression>;
+type EvaluationResult = number | string | EvaluationResult[];
+type DataType = Record<string, EvaluationResult | CompiledExpression>;
+type SmartCalOptions = {
+  mode?: 'auto' | 'jit' | 'vm';
+  strict?: boolean;
+};
 ```
 
-### `options` (`SmartCalOptions`, facultatif)
-Options de configuration du moteur d'exécution :
-- `mode` (`'auto' | 'jit' | 'vm'`) :
-  - `'auto'` (défaut) : Utilise la compilation JIT si disponible, sinon bascule de manière transparente sur la Fast VM.
-  - `'jit'` : Force la compilation en fonction native JavaScript via `new Function`.
-  - `'vm'` : Force l'évaluation par l'interpréteur Fast VM linéaire (sécurisé CSP).
-- `strict` (`boolean`) :
-  - `false` (défaut) : le moteur considère une variable manquante comme étant égale à `0`.
-  - `true` : le moteur lève une exception (`VariableNotFoundError`) lorsqu'une variable est manquante. 
----
+## Parameters
 
-## Retours
+- `expression`: Formula text. An empty or whitespace-only string throws `InvalidFormulaError`.
+- `data`: Variable bindings. Values can be numbers, strings, nested arrays of results, or compiled expressions used by the formula resolver.
+- `options.mode`: `auto` by default; selects JIT when `new Function` is available and otherwise selects VM. `jit` forces generated JavaScript; `vm` avoids dynamic code generation.
+- `options.strict`: Missing variables default to `0` unless `true`, in which case variable access throws `VariableNotFoundError`.
 
-Retourne le résultat de l'évaluation sous forme de `number` ou `string`.
+## Errors
 
----
+- `ScanError` is thrown for an unrecognized character or an unterminated string.
+- `IncorrectSyntaxError` (deprecated compatibility class) is thrown when the parser rejects the expression.
+- `VariableNotFoundError` is thrown for missing variables in strict mode.
+- The standard formula resolver currently depends on data key order and does not reliably detect cycles; see [sub-formulas](/guide/sub-formulas-and-dag). Do not rely on `FormulaResolutionError` as cycle protection.
+- `JITError` may be thrown if JIT generation fails; `mode: 'vm'` avoids dynamic code generation.
 
-## Exceptions levées
-
-- `InvalidFormulaError` : Si l'expression fournie est vide ou ne contient que des espaces.
-- `IncorrectSyntaxError` : Si la formule comporte une erreur de syntaxe ou un caractère non reconnu.
-- `FormulaResolutionError` : Si une dépendance circulaire est détectée dans les sous-formules `f_*`.
-- `VariableNotFoundError` : Si une variable est manquante dans l'objet `DataType` en mode strict.
-
----
-
-## Exemples
+## Example
 
 ```typescript
 import SmartCal from 'smartcal';
 
-// Calcul direct
 const total = SmartCal('quantity * price * (1 - discount)', {
   quantity: 5,
   price: 20,
@@ -65,6 +48,6 @@ const total = SmartCal('quantity * price * (1 - discount)', {
 });
 console.log(total); // 90
 
-// En mode VM strict (sans eval)
-const safeResult = SmartCal('10 + 20', {}, { mode: 'vm' });
+const values = SmartCal('[items[0], items[1]]', { items: [10, 15] }, { mode: 'vm' });
+console.log(values); // [10, 15]
 ```

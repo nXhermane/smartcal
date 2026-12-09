@@ -19,8 +19,10 @@ try {
     captureBenchmarks();
   } else if (command === 'compare') {
     compareCaptures();
+  } else if (command === 'save-current') {
+    saveCurrentBenchmarks();
   } else {
-    throw new BenchmarkComparisonError('Expected command "capture" or "compare".');
+    throw new BenchmarkComparisonError('Expected command "capture", "compare", or "save-current".');
   }
 } catch (error) {
   const message = error instanceof Error ? error.message : 'Unexpected benchmark utility failure.';
@@ -79,6 +81,24 @@ function captureBenchmarks(): void {
   }
 }
 
+function saveCurrentBenchmarks(): void {
+  const outputPath = join(projectRoot, 'bench', 'results', 'current.json');
+  const result = spawnSync(
+    process.execPath,
+    ['x', 'vitest', 'bench', 'bench/engine.bench.ts', '--run', `--outputJson=${outputPath}`],
+    { cwd: projectRoot, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
+  );
+  if (result.error !== undefined || result.status !== 0) {
+    throw new BenchmarkComparisonError(
+      `Benchmark run failed.\n${result.stderr}\n${result.stdout}`,
+    );
+  }
+
+  console.log(result.stdout);
+  if (result.stderr.length > 0) console.error(result.stderr);
+  annotateCurrentBenchmarks();
+}
+
 function compareCaptures(): void {
   const baselinePath = resolve(projectRoot, getOption('baseline') ?? 'bench/results/baseline.json');
   const candidatePath = resolve(projectRoot, getOption('candidate') ?? 'bench/results/candidate.json');
@@ -87,6 +107,14 @@ function compareCaptures(): void {
   const results = compareBenchmarkCaptures(baseline, candidate);
 
   console.log(`${baseline.label} → ${candidate.label} (median throughput across independent runs)`);
+  console.log(
+    `Environment: ${baseline.environment.runtime} | ${baseline.environment.platform} ${baseline.environment.osRelease} | ${baseline.environment.architecture}`,
+  );
+  console.log(
+    `CPU: ${baseline.environment.cpuModel} | ${baseline.environment.logicalCores} logical cores | Vitest ${baseline.environment.vitestVersion}`,
+  );
+  console.log(`Baseline captured: ${baseline.capturedAt}`);
+  console.log(`Candidate captured: ${candidate.capturedAt}`);
   console.table(
     results.map(result => ({
       Benchmark: result.name,
@@ -95,6 +123,28 @@ function compareCaptures(): void {
       Change: `${result.changePercent >= 0 ? '+' : ''}${result.changePercent.toFixed(1)}%`,
     })),
   );
+}
+
+function annotateCurrentBenchmarks(): void {
+  const outputPath = join(projectRoot, 'bench', 'results', 'current.json');
+  let output: unknown;
+  try {
+    output = JSON.parse(readFileSync(outputPath, 'utf8')) as unknown;
+  } catch {
+    throw new BenchmarkComparisonError(`Could not read Vitest benchmark output: ${outputPath}`);
+  }
+  if (!isRecord(output)) {
+    throw new BenchmarkComparisonError('Vitest benchmark output must be a JSON object.');
+  }
+  extractBenchmarkRates(output);
+
+  const annotatedOutput = {
+    ...output,
+    benchmarkCapturedAt: new Date().toISOString(),
+    benchmarkEnvironment: readEnvironment(),
+  };
+  writeFileSync(outputPath, `${JSON.stringify(annotatedOutput, null, 2)}\n`);
+  console.log(`Recorded benchmark environment in ${outputPath}`);
 }
 
 function readCapture(path: string): BenchmarkCapture {
@@ -134,5 +184,9 @@ function getOption(name: string): string | undefined {
   if (argument.startsWith(`${option}=`)) return argument.slice(option.length + 1);
   const index = process.argv.indexOf(argument);
   return process.argv[index + 1];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 

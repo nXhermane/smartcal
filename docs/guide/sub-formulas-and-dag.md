@@ -1,71 +1,45 @@
-# Sous-Formules & Graphes DAG (`f_*`)
+# Sub-formulas (`f_*`)
 
-SmartCal permet d'imbriquer des formules précompilées comme variables d'autres formules grâce à la convention de préfixe `f_*`.
-
-## Le Motif `f_*`
-
-Dans des applications complexes (moteurs de paie, feuilles de calcul, facturation), une formule finale dépend souvent d'étapes intermédiaires qui sont elles-mêmes des formules.
+Since version `1.2.0`, `formulaResolverPlugin` resolves a `CompiledExpression` under any data key; the key does not need the `f_` prefix. `f_*` remains a naming convention, not a requirement. The global API installs this plugin, while isolated engines do not.
 
 ```typescript
-import { compile } from 'smartcal';
+import { compile, ConditionResult } from 'smartcal';
 
-// Sous-formule 1 : Prix brut avec remise
-const f_subtotal = compile('price * quantity * (1 - discountRate)');
+const baseTotal = compile('items * unitPrice');
+const f_discount = compile('isPremium ? 0.15 : (baseTotal > 100 ? 0.1 : 0)');
+const f_shipping = compile('baseTotal > 200 ? 0 : 10');
+const f_grandTotal = compile('baseTotal * (1 - f_discount) + f_shipping');
 
-// Sous-formule 2 : Calcul de la TVA sur le sous-total
-const f_tax = compile('f_subtotal * taxRate');
-
-// Formule finale : Total général avec frais de livraison
-const f_total = compile('f_subtotal + f_tax + shipping');
-
-// Évaluation
-const result = f_total.evaluate({
-  price: 50,
-  quantity: 2,
-  discountRate: 0.10,
-  taxRate: 0.20,
-  shipping: 5,
-  f_subtotal,
-  f_tax,
+const result = f_grandTotal.evaluate({
+  items: 3,
+  unitPrice: 40,
+  isPremium: ConditionResult.True,
+  baseTotal,
+  f_discount,
+  f_shipping,
 });
 
-console.log(result); // 90 + 18 + 5 = 113
+console.log(result); // 112
 ```
 
----
+## Resolution order and limitations
 
-## Résolution Topologique & Mémoïsation
-
-Dans les versions antérieures, l'évaluation des sous-formules recalculait chaque étape récursivement sans cache, ce qui créait une explosion combinatoire des temps de calcul sur des graphes profonds.
-
-Dans **SmartCal v1.1** :
-1. **Tri topologique à passage unique** : Le résolveur de formules identifie automatiquement l'ordre des dépendances.
-2. **Mémoïsation** : Chaque sous-formule n'est évaluée **qu'une seule fois** par appel.
-3. **Détection de cycles** : Les dépendances circulaires sont détectées et lèvent une exception claire `FormulaResolutionError`.
-
-```mermaid
-graph TD
-    f_total["f_total: f_subtotal + f_tax + shipping"]
-    f_tax["f_tax: f_subtotal * taxRate"]
-    f_subtotal["f_subtotal: price * quantity * (1 - discount)"]
-
-    f_total --> f_tax
-    f_total --> f_subtotal
-    f_tax --> f_subtotal
-```
-
----
-
-## Gestion des Dépendances Circulaires
-
-Si deux formules dépendent mutuellement l'une de l'autre, SmartCal intercepte le cycle avant d'entrer dans une boucle infinie :
+The resolver runs from the engine's `beforeEval` hook and processes data keys in JavaScript property order. Each compiled expression receives primitive values and compiled expressions already resolved earlier in that object. The resolver does not inspect formula dependencies or topologically sort them, so list a dependency before the formula that uses it.
 
 ```typescript
 import SmartCal, { compile } from 'smartcal';
 
-const f_a = compile('f_b + 1');
-const f_b = compile('f_a + 1');
+const f_subtotal = compile('price * quantity');
+const f_tax = compile('f_subtotal * 0.2');
 
-// Lève FormulaResolutionError: Circular formula dependency detected: "f_a" depends on itself. (cycle: f_a → f_b → f_a)
-SmartCal('f_a', { f_a, f_b });
+const tax = SmartCal('f_tax', {
+  price: 50,
+  quantity: 2,
+  f_subtotal, // dependency first
+  f_tax,
+});
+
+console.log(tax); // 20
 ```
+
+Resolved values are cached only for the current resolver call; later top-level evaluations recalculate the compiled formulas. The current implementation does not reliably detect circular references, so do not rely on `FormulaResolutionError` as cycle protection. A forward reference can instead be evaluated with a missing value (defaulting to `0`, or raising `VariableNotFoundError` in strict mode).

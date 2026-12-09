@@ -1,6 +1,6 @@
-# API : `isValidExpression()`
+# API: `isValidExpression()`
 
-Valide la syntaxe d'une expression sans l'exécuter et **sans jamais lever d'exception**.
+Attempts to scan and parse an expression with the standard global profile. It does not evaluate the expression and returns `false` rather than throwing if scanning or parsing fails.
 
 ## Signature
 
@@ -8,28 +8,15 @@ Valide la syntaxe d'une expression sans l'exécuter et **sans jamais lever d'exc
 function isValidExpression(expression: string): boolean;
 ```
 
----
+An empty or whitespace-only expression returns `false`. The result only reflects whether the currently installed global scanner and parser accept the text; it does not validate variable data, function availability at runtime, or evaluation results.
 
-## Retours
-
-- `true` : Si la formule est syntaxiquement correcte et peut être analysée par le Pratt Parser.
-- `false` : Si la chaîne est vide, incomplète, ou contient des erreurs de grammaire.
-
----
-
-## Exemples
+## Example
 
 ```typescript
 import { isValidExpression } from 'smartcal';
 
-// Expressions valides
-isValidExpression('10 + 20');                    // true
-isValidExpression('age >= 18 ? "Majeur" : "Mineur"'); // true
-isValidExpression('price * (1 - discount)');      // true
-
-// Expressions invalides
-isValidExpression('');                           // false
-isValidExpression('10 +');                       // false
-isValidExpression('(10 + 20');                   // false (parenthèse non fermée)
-isValidExpression('10 + * 20');                   // false (double opérateur)
+isValidExpression('10 + 20'); // true
+isValidExpression('age >= 18 ? "adult" : "minor"'); // true
+isValidExpression('price *'); // false
+isValidExpression(''); // false
 ```

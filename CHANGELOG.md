@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Features
 
 * add strict mode and extractVariables function ([#32](https://github.com/nXhermane/smartcal/issues/32)) ([e607fcc](https://github.com/nXhermane/smartcal/commit/e607fccf9fa08aacf9b7ee50725f4bdc2ecfff5e))
+* resolve compiled sub-formulas under arbitrary data keys, without requiring the `f_` prefix
 
 ## [1.1.1](https://github.com/nXhermane/smartcal/compare/v1.1.0...v1.1.1) (2026-09-19)
 

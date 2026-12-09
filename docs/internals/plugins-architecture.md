@@ -1,156 +1,68 @@
-# Architecture Interne des Plugins
+# Plugin architecture
 
-SmartCal est conçu selon un modèle modulaire où les capacités d'extension (opérateurs personnalisés, gestion de types de nœuds AST, hooks de cycle de vie) sont enregistrées via des plugins.
+Plugins supply language features and runtime behavior through a controlled `PluginContext`. The core engine provides registration, token reading, Pratt parsing, AST dispatch, hooks, and execution infrastructure; it does not install a language profile for new `SmartCalEngine` instances.
 
-Cette documentation détaille **le fonctionnement interne** de ce système au sein du moteur.
-
----
-
-## 1. Le Contrat `SmartCalPlugin`
-
-Un plugin est un objet stateless satisfaisant l'interface `SmartCalPlugin` :
+## Plugin contract
 
 ```typescript
-export interface SmartCalPlugin {
-  /** Identifiant unique utilisé pour dédupliquer les plugins installés. */
+interface SmartCalPlugin {
   readonly name: string;
   install(ctx: PluginContext): void;
   uninstall?(ctx: PluginContext): void;
 }
 ```
 
-- **`name`** : identifiant unique utilisé par le `PluginRegistry` pour la déduplication lors des appels à `engine.use(plugin)`. Le registre n’associe pas de version aux plugins.
-- **`install(ctx)`** : méthode appelée une seule fois lors de l'enregistrement. Le moteur injecte une instance de `PluginContext` pour permettre au plugin de déclarer ses contributions.
+`name` identifies a plugin in the engine's registry. Plugins do not carry version metadata. Use `engine.use(plugin)` to install one; `listPlugins()` returns the installed names.
 
----
+## Contribution points
 
-## 2. Les Builders Internes & `BoundPluginContext`
+| Namespace | Contributions |
+| :--- | :--- |
+| `ctx.scanner` | Token handlers, single-character tokens, and two-character tokens. |
+| `ctx.parser` | Prefix (`addNud`) and infix/postfix (`addLed`) rules with binding powers. |
+| `ctx.ast` | A unified node definition: children, optional variable names, VM evaluation, and JIT generation. |
+| `ctx.jit` | Operator generators and runtime helpers. |
+| `ctx.vm` | Eager, lazy, and unary operator handlers. |
+| `ctx.functions` | Function registration for this engine instance. |
+| `ctx.hooks` | Hooks before scanning, after scanning, after parsing, before evaluation, and after evaluation. |
 
-Plutôt que d'exposer directement les structures internes de `SmartCalEngine`, le moteur utilise une couche d'encapsulation :
+The scanner recognizes only generic whitespace, EOF, registered handlers, and unknown-character errors. Plugins own token identities and lexical rules. Parser handlers receive a controlled context (`peek`, `consume`, `expect`, `parseExpression`) rather than direct access to the scanner.
 
-```
-SmartCalEngine
-  ├── _scannerBuilder  (ScannerExtensionsBuilder)
-  ├── _parserBuilder   (ParserExtensionsBuilder)
-  ├── _jitBuilder      (JITExtensionsBuilder)
-  ├── _vmBuilder       (VMExtensionsBuilder)
-  ├── _astBuilder      (ASTExtensionsBuilder)
-  ├── _registry        (InstanceFunctionRegistry)
-  └── _hooks           (LifecycleHooks)
-```
+## Unified AST node definitions
 
-Lorsqu'un plugin est installé via `engine.use(plugin)`, l'engine instancie un `BoundPluginContext` qui route chaque méthode vers le builder approprié :
+A custom node's traversal and both execution backends are registered together. The same `children` definition supports AST traversal and variable extraction.
 
 ```typescript
-// Extrait de BoundPluginContext
-export class BoundPluginContext implements PluginContext {
-  constructor(private readonly engine: SmartCalEngine) {}
+import type { ASTNode } from 'smartcal';
 
-  readonly ast = {
-    addNodeDefinition: (definition) => this.engine._registerNodeDefinition(definition),
-  };
-
-  readonly scanner = {
-    addTokenHandler: (h) => this.engine._scannerBuilder.addTokenHandler(h),
-    addTwoCharOp: (c1, c2, k) => this.engine._scannerBuilder.addTwoCharOp(c1, c2, k),
-    addSingleCharOp: (c, k) => this.engine._scannerBuilder.addSingleCharOp(c, k),
-  };
-
-  readonly parser = {
-    addNud: (k, h) => this.engine._parserBuilder.addNud(k, h),
-    addLed: (k, bp, h) => this.engine._parserBuilder.addLed(k, bp, h),
-    addPrecedence: (k, bp) => this.engine._parserBuilder.addPrecedence(k, bp),
-  };
-
-  readonly jit = {
-    addBinaryOp: (op, g) => this.engine._jitBuilder.addBinaryOp(op, g),
-    addUnaryOp: (op, g) => this.engine._jitBuilder.addUnaryOp(op, g),
-    addRuntimeHelper: (id, p) => this.engine._jitBuilder.addRuntimeHelper(id, p),
-  };
-
-  readonly vm = {
-    addBinaryOp: (op, h) => this.engine._vmBuilder.addBinaryOp(op, h),
-    addUnaryOp: (op, h) => this.engine._vmBuilder.addUnaryOp(op, h),
-    addLazyBinaryOp: (op, h) => this.engine._vmBuilder.addLazyBinaryOp(op, h),
-  };
-
-  readonly functions = {
-    register: (name, fn) => this.engine._registry.register(name, fn),
-    registerMany: (fns) => this.engine._registry.registerMany(fns),
-  };
-
-  readonly hooks = {
-    beforeScan: (h) => this.engine._hooks.addBeforeScan(h),
-    afterScan: (h) => this.engine._hooks.addAfterScan(h),
-    afterParse: (h) => this.engine._hooks.addAfterParse(h),
-    beforeEval: (h) => this.engine._hooks.addBeforeEval(h),
-    afterEval: (h) => this.engine._hooks.addAfterEval(h),
-  };
-}
-```
-
----
-
-## 3. Gestion du Cache et Invalidation (`_ensureCache`)
-
-Pour concilier modularité et performance extrême, l'enregistrement des extensions ne ralentit pas les évaluations ultérieures :
-
-1. **Phase de construction (mutable)** : Chaque appel à `.use(plugin)` enregistre des règles dans les builders et bascule l'indicateur interne `_cacheValid = false`.
-2. **Phase de gel (immutable)** : Dès que `.evaluate()` ou `.compile()` est appelé, la méthode privée `_ensureCache()` compile les builders en structures optimisées en lecture seule (`ScannerExtensions`, `ParserExtensions`, `JITExtensions`, `VMExtensions`) et passe `_cacheValid = true`.
-3. **Évaluations répétées** : Les appels suivants réutilisent directement les structures pré-compilées sans aucune allocation ni recalcul d'extensions.
-
----
-
-## 4. Pipeline des Hooks de Cycle de Vie (`LifecycleHooks`)
-
-Les hooks permettent d'intercepter et de transformer les données à chaque point d'articulation de l'évaluation :
-
-```mermaid
-flowchart LR
-  A["Source"] -->|beforeScan| B["Scanner"]
-  B -->|afterScan| C["Pratt Parser"]
-  C -->|afterParse| D["AST"]
-  D -->|beforeEval| E["Executor (JIT/VM)"]
-  E -->|afterEval| F["Résultat"]
-```
-
-| Hook | Type de signature | Rôle typique |
-| :--- | :--- | :--- |
-| **`beforeScan`** | `(source: string) => string` | Réécriture de chaîne source (macros, alias de variables). |
-| **`afterScan`** | `(tokens: Token[]) => Token[]` | Filtrage de tokens ou injection de sentinelles. |
-| **`afterParse`** | `(ast: ASTNode) => ASTNode` | Analyse statique, type-checking, optimisation ou réécriture d'AST. |
-| **`beforeEval`** | `(data: DataType, options: ExecutorOptions) => DataType` | Résolution des dépendances (ex: sous-formules `f_*` aplaties par `formulaResolverPlugin`). |
-| **`afterEval`** | `(result: EvaluationResult, options: ExecutorOptions) => EvaluationResult` | Post-traitement (arrondi monétaire, formatage, métrologie). |
-
----
-
-## 5. Scanner et parseur génériques
-
-`TokenKindId` accepte une identité numérique historique ou une chaîne définie par un plugin. Le scanner ne reconnaît que le parcours de la source, les espaces blancs, l'EOF et les erreurs lexicales; les plugins enregistrent les tokenizers et les correspondances de caractères.
-
-Le Pratt parser fournit à chaque handler un `ParserContext` contrôlé (`peek`, `consume`, `expect` et `parseExpression`). Le noyau ne consomme aucun délimiteur propre à la grammaire.
-
-## 6. Définition AST unifiée
-
-Un plugin déclare chaque forme AST en une seule fois : le parcours, l'évaluation VM et la génération JIT sont regroupés. Les anciens enregistrements parallèles `addNodeCodegen` et `addNodeVisitor` ne font pas partie du contrat.
-
-```typescript
 ctx.ast.addNodeDefinition({
   type: 'Double',
   children: node => [node.operand as ASTNode],
-  evaluateVM: (node, visit, data) => (visit(node.operand, data) as number) * 2,
-  generateJIT: (node, compile) => `((${compile(node.operand)}) * 2)`,
+  evaluateVM: (node, visit, data) => (visit(node.operand as ASTNode, data) as number) * 2,
+  generateJIT: (node, compile) => `((${compile(node.operand as ASTNode)}) * 2)`,
 });
 ```
 
-Les gestionnaires JIT/VM reçoivent aussi un contexte contrôlé donnant accès aux fonctions explicitement installées et aux mécanismes génériques d'opérateurs. Un nœud sans définition complète échoue explicitement; l'extraction de variables utilise le même descripteur `children` et, si nécessaire, `variables`.
+Every registered definition must supply its node type, children, VM handler, and JIT generator. Missing definitions fail explicitly with `ASTTraversalError`, `VMError`, or `JITError`, depending on the operation.
 
-Les erreurs de configuration et d'extension sont typées : `PluginRegistrationError`, `InvalidRuntimeHelperError` et `ASTTraversalError`. Les backends conservent leurs propres erreurs `JITError` et `VMError`.
+## Lifecycle hooks
 
-## 7. Composition des profils
+Hooks run in registration order. They can transform the source, scanned tokens, parsed AST, input data, or result:
 
-`new SmartCalEngine()` ne charge aucun langage. L'instance reconnaît uniquement les tokens et nœuds fournis par les plugins qu'on lui a ajoutés.
+| Hook | Input → output |
+| :--- | :--- |
+| `beforeScan` | `string → string` |
+| `afterScan` | `Token[] → Token[]` |
+| `afterParse` | `ASTNode → ASTNode` |
+| `beforeEval` | `(DataType, ExecutorOptions) → DataType` |
+| `afterEval` | `(EvaluationResult, ExecutorOptions) → EvaluationResult` |
 
-Les API historiques utilisent `globalEngine`, qui compose explicitement `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals` et `formula-resolver`. `FunctionRegistry` reste une façade de compatibilité reliée à ce moteur global; les moteurs isolés n'en héritent pas.
+## Extension caching
 
-Les résultats sont typés `EvaluationResult` (`number`, `string` ou tableau, éventuellement imbriqué); le VM et le JIT renvoient la même valeur pour les littéraux de tableaux.
+Plugin contributions are collected by mutable builders. When an engine first evaluates, compiles, or extracts variables, it builds and caches lookup structures for its extensions. Later calls reuse those extension maps; scanning, parsing, AST construction, and evaluation still perform their normal per-expression work.
+
+## Standard profile and isolated engines
+
+`new SmartCalEngine()` starts without language syntax or standard functions. The `globalEngine` used by `SmartCal()`, `compile()`, and other global APIs explicitly composes `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals`, and `formula-resolver`.
+
+`FunctionRegistry` is a compatibility facade for global custom functions. Functions registered on an isolated engine stay on that instance. The standard resolver processes compiled formula values in input key order; see [sub-formulas](/guide/sub-formulas-and-dag) for its ordering limitation.

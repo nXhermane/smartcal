@@ -1,88 +1,49 @@
-# Architecture du Moteur
+# Engine architecture
 
-SmartCal est articulé autour d'un pipeline d'évaluation structuré et de la classe `SmartCalEngine`. Cette page présente la vue d'ensemble du moteur, de la chaîne de compilation et de l'orchestration des données.
+SmartCal separates a mechanical evaluation core from the language profile installed by plugins. The global APIs use a standard profile; a new `SmartCalEngine` starts without language syntax or standard functions.
 
 ```mermaid
-flowchart TB
-    Source["Expression Source (string)"] --> beforeScan["Hook : beforeScan"]
-    beforeScan --> Scanner["Scanner Zéro-Allocation"]
-    Scanner --> afterScan["Hook : afterScan"]
-    afterScan --> PrattParser["Pratt Parser (NUD / LED)"]
-    PrattParser --> afterParse["Hook : afterParse"]
-    afterParse --> beforeEval["Hook : beforeEval (Résolution des données)"]
-    beforeEval --> Strategy{"Stratégie d'Exécution"}
-    Strategy -->|Mode JIT| JIT["JIT Compiler (TurboFan / V8)"]
-    Strategy -->|Mode VM| VM["Fast VM (Interpréteur CSP-Safe)"]
-    JIT --> afterEval["Hook : afterEval"]
-    VM --> afterEval
-    afterEval --> Result["Résultat Final (number | string)"]
+flowchart LR
+    API["Global APIs"] --> G["globalEngine"] --> P["Standard plugins"]
+    E["New engine"] --> EMPTY["No plugins"]
+    P --> CORE["Generic core"]
+    EMPTY --> CORE
 ```
 
----
+The evaluation pipeline is independent of the selected profile:
 
-## 1. Le Cœur du Moteur : `SmartCalEngine`
-
-Dans SmartCal, `SmartCalEngine` est l'entité centrale qui gère l'état d'exécution et les capacités du moteur :
-
-- **Isolation d'instance** : Chaque moteur possède son propre registre de fonctions (`InstanceFunctionRegistry`) et ses propres règles d'extension, évitant toute fuite ou pollution globale entre différents contextes applicatifs.
-- **Cycle d'invalidation et cache** : Les extensions enregistrées via `.use(plugin)` sont compilées et figées en mémoire lors de la première évaluation via `_ensureCache()`.
-- **Deux méthodes principales d'exécution** :
-  - `engine.evaluate(expr, data, options)` : effectue le cycle complet d'analyse et d'exécution immédiate.
-  - `engine.compile(expr, options)` : parse et compile une fois pour produire un objet `CompiledExpression` réutilisable pour une evaluation de la même expression avec plusieur donnée (`data`).
-
----
-
-## 2. Le Pipeline d'Évaluation en 5 Étapes
-
-Chaque formule traverse séquentiellement les étapes suivantes :
-
-1. **Pré-traitement lexical (`beforeScan`)** : La chaîne source peut être nettoyée ou réécrite (macros, alias de variables).
-2. **Scan lexical** : Le scanner parcourt la chaîne caractère par caractère via un curseur mémoire sans allocation (`charCodeAt`) et produit un flux de `Token`.
-3. **Analyse syntaxique (Pratt Parser)** : Le parseur convertit les tokens en un Arbre de Syntaxe Abstraite (`ASTNode`) par force de liaison (NUD pour les préfixes, LED pour les infixes).
-4. **Préparation des données (`beforeEval`)** : Les données d'entrée sont normalisées. Les sous-formules dépendantes (`f_*`) sont résolues en ordre topologique sans calcul redondant.
-5. **Compilation & Exécution** :
-   - En mode **JIT** : l'AST est traduit en code JavaScript strict et compilé par V8 (`new Function`).
-   - En mode **Fast VM** : l'AST est évalué par parcours récursif, sans jamais faire appel à `eval()`.
-6. **Post-traitement (`afterEval`)** : Le résultat final peut être ajusté (arrondis, typage, métriques).
-
----
-
-## 3. Les Plugins Officiels Bundlés
-
-Pour garantir une modularité maximale tout en offrant une expérience clé en main, les fonctionnalités du langage sont structurées en modules officiels :
-
-| Plugin                  | Rôle                                                                                                                                |
-| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `coreOperatorsPlugin`   | Support des opérateurs arithmétiques (`+`, `-`, `*`, `/`, `%`, `^`), de comparaison (`==`, `<`, `>`...) et logiques (`&&`, `\|\|`). |
-| `coreFunctionsPlugin`   | Registre des fonctions mathématiques standard (`min`, `max`, `abs`, `round`, `floor`, `ceil`, `sqrt`, `log`...).                    |
-| `memberAccessPlugin`    | Prise en charge des accès par propriété et index (`data.user.age`, `items[0]`).                                                     |
-| `arrayLiteralsPlugin`   | Prise en charge des listes et littéraux de tableaux (`[1, 2, 3]`).                                                                  |
-| `formulaResolverPlugin` | Résolution dynamique des formules imbriquées (`f_*`) avec détection de cycles.                                                      |
-
-> Pour comprendre le fonctionnement interne des builders et des hooks, consultez la page dédiée : [Architecture Interne des Plugins](/internals/plugins-architecture).
-
-Un `SmartCalEngine` créé sans plugin n’active pas les opérateurs arithmétiques; ajoutez `coreOperatorsPlugin` pour les utiliser. L’API historique `SmartCal()` reste préconfigurée avec ce plugin.
-
----
-
-## 4. Rétro-compatibilité & Instance Globale
-
-Pour maintenir une compatibilité stricte avec le code existant et les versions 1.x, le point d'entrée historique `SmartCal(expr, data)` s'appuie sur une instance pré-configurée :
-
-```typescript
-import { SmartCalEngine } from "./engine";
-import { arrayLiteralsPlugin } from "./plugins/array-literals";
-import { coreFunctionsPlugin } from "./plugins/core-functions";
-import { coreOperatorsPlugin } from "./plugins/core-operators";
-import { formulaResolverPlugin } from "./plugins/formula-resolver";
-import { memberAccessPlugin } from "./plugins/member-access";
-
-export const globalEngine = new SmartCalEngine()
-  .use(coreOperatorsPlugin)
-  .use(coreFunctionsPlugin)
-  .use(memberAccessPlugin)
-  .use(arrayLiteralsPlugin)
-  .use(formulaResolverPlugin);
+```mermaid
+flowchart LR
+    S["Source"] --> X["Scanner"] --> R["Pratt parser"] --> A["Extensible AST"]
+    A --> J["JIT"]
+    A --> V["VM"]
 ```
 
-Cette architecture garantit que les utilisateurs de l'API standard profitent de toutes les optimisations sans configuration manuelle, tout en permettant aux utilisateurs avancés de créer des moteurs épurés et strictement isolés.
+## Engine responsibilities
+
+`SmartCalEngine` owns extension builders, an instance-scoped function registry, lifecycle hooks, and cached extension lookup structures. Its public methods include:
+
+- `evaluate(expression, data, options)`: scans, parses, and evaluates one expression.
+- `compile(expression, options)`: scans and parses once, then returns a reusable `CompiledExpression`.
+- `extractVariables(expression)`: parses with the installed extensions and traverses AST definitions.
+- `isValidExpression(expression)`: attempts scanning and parsing, returning `false` on failure.
+
+The engine caches extension maps after initial use. This does not eliminate per-expression scanning, parsing, AST construction, or evaluation work.
+
+## Pipeline and hooks
+
+The evaluation path is `beforeScan` → scanner → `afterScan` → Pratt parser → `afterParse` → `beforeEval` → executor → `afterEval`. Hooks run in registration order and may transform source text, tokens, ASTs, data, or results.
+
+The scanner handles whitespace, source traversal, EOF, registered token handlers, and generic scan errors. Plugins provide language tokenizers and token identities. The Pratt parser stores plugin-provided prefix/infix handlers and binding powers. AST definitions provide child traversal, VM evaluation, and JIT generation for each node type.
+
+## Execution and result types
+
+JIT mode generates JavaScript source and constructs a function with `new Function`. VM mode walks registered node handlers without dynamic code generation. Both modes return an `EvaluationResult`: a number, string, or nested array.
+
+`auto` chooses JIT when the runtime probe allows `new Function`; otherwise it selects VM. JIT generation errors are surfaced as `JITError`; automatic mode does not promise a fallback after an error during compilation.
+
+## Standard profile
+
+`globalEngine` explicitly composes `literals`, `identifiers`, `grouping`, `core-operators`, `conditionals`, `function-calls`, `core-functions`, `member-access`, `array-literals`, and `formula-resolver`. `FunctionRegistry` forwards legacy global custom-function registrations to this engine.
+
+The formula resolver processes compiled expressions in data-key order, not a dependency-graph sort. Place each prerequisite before the compiled formula that uses it; circular dependencies are not reliably detected. See [sub-formulas](/guide/sub-formulas-and-dag) and the [plugin architecture](/internals/plugins-architecture) for details.

@@ -27,6 +27,9 @@ export type DataRecord = Record<string, unknown>;
  */
 export class VMInterpreter {
   private readonly nodeContext: VMNodeContext;
+  private readonly visitNode = (subNode: unknown, data: DataRecord): EvaluationResult =>
+    this.visit(subNode as ASTNode, data);
+
   /**
    * Creates a new VM interpreter instance.
    *
@@ -67,7 +70,7 @@ export class VMInterpreter {
 
     return customVisitor(
       node as Record<string, unknown>,
-      (sub, childData) => this.visit(sub as ASTNode, childData),
+      this.visitNode,
       data,
       this.options,
       this.nodeContext,

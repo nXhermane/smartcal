@@ -14,18 +14,17 @@
 
 ## Benchmark Reproducibility
 
-You can re-run the official benchmark suite at any time:
+Measure on the same machine, with the same Bun and Vitest versions, and no other heavy tasks running. Captures contain five independent runs by default; comparison uses median throughput and rejects mismatched environments or scenarios. Capture the reference version and candidate version in the same environment:
 
 ```bash
-bun run bench
+# On the reference version
+bun run bench:capture -- --label=baseline --output=/tmp/smartcal-baseline.json
+
+# On the candidate version, keeping the reference capture unchanged
+bun run bench:capture -- --label=candidate --output=/tmp/smartcal-candidate.json
+
+# Compare medians
+bun run bench:compare -- --baseline=/tmp/smartcal-baseline.json --candidate=/tmp/smartcal-candidate.json
 ```
 
-To save a baseline reference and compare your future modifications:
-
-```bash
-# Save current version results
-bun run bench:save
-
-# Automatically compare with baseline
-bun run bench:compare
-```
+Each capture requires at least three runs and records the runtime, operating system, architecture, CPU model, logical core count, and Vitest version. `bun run bench:save` remains for generating documentation tables; use the capture workflow to compare code changes.

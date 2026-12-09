@@ -11,11 +11,9 @@
  */
 
 import { bench, describe } from 'vitest';
-import SmartCal, { compile, isValidExpression } from '../src/index';
+import SmartCal, { compile, globalEngine, isValidExpression } from '../src/index';
 import { Scanner } from '../src/scanner/scanner';
 import { parse } from '../src/parser/parser';
-
-// ── Shared Datasets & Formulas ──────────────────────────────────────────────
 
 const simpleMath = '2 + 3 * 4 - 5 / 2';
 
@@ -61,6 +59,8 @@ const decisionData = { age: 35, income: 65000 };
 const booleanLogicXXL =
   "(status == 'active' && age >= 21 && (country == 'FR' || country == 'DE') && score > 750) ? 1 : 0";
 const logicData = { status: 'active', age: 28, country: 'FR', score: 800 };
+const scannerExtensions = globalEngine._scannerBuilder.build();
+const parserExtensions = globalEngine._parserBuilder.build();
 
 const dag8Data = {
   base: 1000,
@@ -78,7 +78,6 @@ const dag8Data = {
   f_finalScore: compile('f_step7'),
 };
 
-// ── 1. Cold Evaluation (Direct SmartCal) ────────────────────────────────────
 
 describe('1. Cold Evaluation [Direct SmartCal()]', () => {
   bench('Simple Arithmetic', () => {
@@ -105,8 +104,6 @@ describe('1. Cold Evaluation [Direct SmartCal()]', () => {
     SmartCal('f_finalScore', dag8Data);
   });
 });
-
-// ── 2. Hot Precompiled Evaluation [compile().evaluate()] ────────────────────
 
 describe('2. Hot Precompiled Evaluation [JIT Mode]', () => {
   const compiledSimple = compile(simpleMath, { mode: 'jit' });
@@ -136,8 +133,6 @@ describe('2. Hot Precompiled Evaluation [JIT Mode]', () => {
   });
 });
 
-// ── 3. Hot Precompiled Evaluation [CSP-Safe Fast VM Mode] ───────────────────
-
 describe('3. Hot Precompiled Evaluation [Fast VM Mode]', () => {
   const vmSimple = compile(simpleMath, { mode: 'vm' });
   const vmPoly = compile(polyFormula, { mode: 'vm' });
@@ -166,15 +161,14 @@ describe('3. Hot Precompiled Evaluation [Fast VM Mode]', () => {
   });
 });
 
-// ── 4. Lexing, Parsing & Compilation Throughput ─────────────────────────────
 
 describe('4. Lexing & Parsing Throughput', () => {
-  bench('Zero-Allocation Scanner (XXL Formula)', () => {
-    new Scanner(xxlMonsterMath).scanTokens();
+  bench('Scanner (XXL Formula)', () => {
+    new Scanner(xxlMonsterMath, scannerExtensions).scanTokens();
   });
 
   bench('Pratt Parser AST Generation (XXL Formula)', () => {
-    parse(xxlMonsterMath);
+    parse(xxlMonsterMath, parserExtensions, scannerExtensions);
   });
 
   bench('Full Compilation Phase: compile(polyFormula)', () => {

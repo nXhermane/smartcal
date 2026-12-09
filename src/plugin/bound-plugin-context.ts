@@ -19,7 +19,7 @@ import type {
 } from '../lifecycle/lifecycle-hooks';
 import type { LedHandler, NudHandler } from '../parser/parser-extensions';
 import type { MathFn } from '../registry/function-registry';
-import type { TokenHandler } from '../scanner/scanner-extensions';
+import type { TokenHandler, TokenHandlerOptions } from '../scanner/scanner-extensions';
 import type { TokenKindId } from '../scanner/token';
 import type { PluginContext } from './plugin-context';
 
@@ -36,7 +36,8 @@ export class BoundPluginContext implements PluginContext {
   };
 
   readonly scanner = {
-    addTokenHandler: (h: TokenHandler) => this.engine._scannerBuilder.addTokenHandler(h),
+    addTokenHandler: (h: TokenHandler, options?: TokenHandlerOptions) =>
+      this.engine._scannerBuilder.addTokenHandler(h, options),
     addTwoCharOp: (c1: number, c2: number, k: TokenKindId) =>
       this.engine._scannerBuilder.addTwoCharOp(c1, c2, k),
     addSingleCharOp: (c: number, k: TokenKindId) =>

@@ -2,9 +2,14 @@ import { ScanError } from '../errors/index';
 import { encodeTwoCharKey, type ScannerExtensions } from './scanner-extensions';
 import { EOF_TOKEN, type Token, TokenKind, type TokenKindId } from './token';
 
+const NO_TOKEN_HANDLERS: readonly [] = Object.freeze([]);
+
 export class Scanner {
   /** Current read position in `src`. */
   private pos = 0;
+  private readonly advance = (n: number): void => {
+    this.pos += n;
+  };
   private readonly len: number;
   /** One-token lookahead cache. `null` means "not yet scanned". */
   private _peeked: Token | null = null;
@@ -84,11 +89,16 @@ export class Scanner {
 
     // 0. Custom token handlers (plugin extensions, in registration order).
     if (this.extensions !== undefined) {
-      for (const handler of this.extensions.tokenHandlers) {
+      const indexedHandlers = this.extensions.tokenHandlersByFirstChar;
+      const handlers =
+        indexedHandlers === undefined
+          ? this.extensions.tokenHandlers
+          : ch < indexedHandlers.length
+            ? (indexedHandlers[ch] ?? NO_TOKEN_HANDLERS)
+            : (this.extensions.nonAsciiTokenHandlers ?? this.extensions.tokenHandlers);
+      for (const handler of handlers) {
         const before = this.pos;
-        const token = handler(ch, this.src, this.pos, n => {
-          this.pos += n;
-        });
+        const token = handler(ch, this.src, this.pos, this.advance);
         if (token !== null) return token;
         // Handlers returning null must not advance; restore position defensively.
         if (this.pos !== before) this.pos = before;

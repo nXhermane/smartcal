@@ -26,9 +26,10 @@ describe('formulaResolverPlugin', () => {
       .use(arrayLiteralsPlugin)
       .use(formulaResolverPlugin);
     const sub = engine.compile('price * 0.1');
-    expect(engine.evaluate('f_tax + price', { price: 100, f_tax: sub })).toBe(110);
     const arrayFormula = engine.compile('[4, 9]');
     for (const mode of ['jit', 'vm'] as const) {
+      expect(engine.evaluate('price + tax', { price: 100, tax: 10 }, { mode })).toBe(110);
+      expect(engine.evaluate('f_tax + price', { price: 100, f_tax: sub }, { mode })).toBe(110);
       expect(engine.evaluate('f_values[1]', { f_values: arrayFormula }, { mode })).toBe(9);
     }
     expect(compile).toBeDefined();

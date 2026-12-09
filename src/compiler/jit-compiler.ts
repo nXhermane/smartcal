@@ -54,7 +54,22 @@ export class JITCompiler {
    */
   compile(ast: ASTNode): CompiledFn {
     const usedFunctions = new Set<string>();
-    const jsCode = this.toJS(ast, usedFunctions);
+    const compiler = this;
+    function compileNode(node: unknown): string {
+      return compiler.toJS(node as ASTNode, context, compileNode);
+    }
+    const context: JITNodeContext = {
+      functions: this.registry,
+      useFunction: name => usedFunctions.add(name.toLowerCase()),
+      unary: (operator, operand) => {
+        const generator = this.extensions?.unaryOps.get(operator);
+        if (!generator) throw new JITError(`Unsupported unary operator: "${operator}"`);
+        return generator(compileNode(operand));
+      },
+      binary: (operator, left, right) =>
+        this.binaryToJS(operator, compileNode(left), compileNode(right)),
+    };
+    const jsCode = compileNode(ast);
 
     const registry: Record<string, MathFn> = {};
     for (const name of usedFunctions) {
@@ -106,29 +121,17 @@ export class JITCompiler {
    * The output is always a valid JS expression that can be wrapped in
    * `return (d) => (...)` and passed to `new Function`.
    */
-  private toJS(node: ASTNode, usedFunctions: Set<string>): string {
+  private toJS(
+    node: ASTNode,
+    context: JITNodeContext,
+    compileNode: (node: unknown) => string,
+  ): string {
     const nodeGenerator = this.extensions?.nodeGenerators.get(node.type);
     if (!nodeGenerator) {
       throw new JITError(`Unsupported AST node type: "${node.type}"`);
     }
 
-    const context: JITNodeContext = {
-      functions: this.registry,
-      useFunction: name => usedFunctions.add(name.toLowerCase()),
-      unary: (operator, operand) => {
-        const generator = this.extensions?.unaryOps.get(operator);
-        if (!generator) throw new JITError(`Unsupported unary operator: "${operator}"`);
-        return generator(this.toJS(operand, usedFunctions));
-      },
-      binary: (operator, left, right) =>
-        this.binaryToJS(operator, this.toJS(left, usedFunctions), this.toJS(right, usedFunctions)),
-    };
-    return nodeGenerator(
-      node as Record<string, unknown>,
-      sub => this.toJS(sub as ASTNode, usedFunctions),
-      this.options,
-      context,
-    );
+    return nodeGenerator(node as Record<string, unknown>, compileNode, this.options, context);
   }
 
   // Binary operator code generation

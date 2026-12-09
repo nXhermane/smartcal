@@ -26,13 +26,29 @@ export class FormulaResolver {
    */
   static resolve(data: RawData): ResolvedData {
     const result: ResolvedData = {};
+    let hasCompiledExpression = false;
+
+    for (const key in data) {
+      if (!Object.hasOwn(data, key)) continue;
+
+      const val = data[key];
+      if (typeof val === 'number' || typeof val === 'string' || Array.isArray(val)) {
+        result[key] = val;
+      } else {
+        hasCompiledExpression = true;
+        break;
+      }
+    }
+
+    if (!hasCompiledExpression) return result;
+
     const inProgress = new Set<string>();
     const done = new Set<string>();
 
     // Collect all keys up front so the cycle detector has the full picture.
     const keys = Object.keys(data);
 
-    function resolveKey(key: string): EvaluationResult {
+    const resolveKey = (key: string): EvaluationResult => {
       // Already resolved - return cached value.
       if (done.has(key)) return result[key] as EvaluationResult;
 
@@ -81,7 +97,7 @@ export class FormulaResolver {
       done.add(key);
       inProgress.delete(key);
       return resolved;
-    }
+    };
 
     for (const key of keys) {
       resolveKey(key);
